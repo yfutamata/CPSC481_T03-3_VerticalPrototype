@@ -215,16 +215,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .event-text span { font-size: 12px; color: #444; }
 
 /* Schedule */
-.calendar-wrap { padding: 16px 12px; }
+.calendar-wrap {
+  height: 100%;                 /* fill the page so there's no empty gap below */
+  padding: 16px 12px;
+}
 .calendar {
   width: 100%;
-  border-collapse: collapse;
+  height: 100%;
+  border-collapse: separate;    /* needed: rounded corners don't work with "collapse" */
+  border-spacing: 0;
   table-layout: fixed;
   border: 2px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
+  overflow: hidden;             /* clips the coloured cells to the rounded corners */
   box-shadow: 2px 3px 4px rgba(0,0,0,.25);
 }
-.calendar th, .calendar td { border: 1px solid var(--line); padding: 0; }
+.calendar th, .calendar td {
+  padding: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.calendar tr > :last-child { border-right: 0; }
+.calendar tbody tr:last-child > * { border-bottom: 0; }
 .calendar th {
   background: #eee;
   font-size: 12px;
@@ -236,7 +248,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .calendar th.corner { width: 40px; font-weight: 700; font-size: 14px; background: #fff; }
 .calendar td.hour { font-size: 11px; text-align: center; width: 40px; }
 .calendar td.slot { height: 54px; }
-.calendar tbody tr:last-child td { height: 38px; }
 
 /* Map */
 .page-map { position: relative; overflow: hidden; background: #d9d9d9; }
