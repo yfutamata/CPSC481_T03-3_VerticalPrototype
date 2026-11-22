@@ -335,10 +335,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ===== Employee login ===== */
+#page-login.is-active {
+  display: flex;
+  flex-direction: column;
+}
 .login-form {
   display: flex;
   flex-direction: column;
-  padding: 110px 28px 24px;
+  margin-block: auto;      /* centres the form vertically in the page */
+  padding: 24px 28px;
 }
 .login-form label { font-size: 19px; margin-bottom: 6px; }
 .login-form input {
