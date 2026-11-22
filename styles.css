@@ -248,6 +248,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .calendar th.corner { width: 40px; font-weight: 700; font-size: 14px; background: #fff; }
 .calendar td.hour { font-size: 11px; text-align: center; width: 40px; }
 .calendar td.slot { height: 54px; }
+.calendar th { position: relative; }
+.day-btn {
+  position: absolute;
+  inset: 0;                     /* the button fills the whole grey cell */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  line-height: 1.15;
+}
+.day-btn:hover { background: #dcdcdc; }
+.day-btn:active { background: #cfcfcf; }
+.day-btn:focus-visible { outline-offset: -4px; }   /* keeps the focus ring inside the cell */
 
 /* Map */
 .page-map { position: relative; overflow: hidden; background: #d9d9d9; }

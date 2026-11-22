@@ -57,7 +57,7 @@ function buildEvents() {
 function buildCalendar() {
   const { days, hours, entries } = CALENDAR;
   const head = `<thead><tr><th class="corner" scope="col">C<br>S</th>${
-    days.map(d => `<th scope="col">${d.name}<small>${d.date}</small></th>`).join("")}</tr></thead>`;
+    days.map(d => `<th scope="col"><button class="day-btn" type="button" data-day="${d.date}">${d.name}<small>${d.date}</small></button></th>`).join("")}</tr></thead>`;
   const body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
     days.map((_, di) => {
       const colours = entries[`${di},${hi}`];
