@@ -395,6 +395,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 2px solid var(--line);
   border-radius: 4px;
 }
-.settings-btn.danger { background: var(--red); }
+.settings-btn.danger {
+  background: var(--red);
+  color: #fff;
+}
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
