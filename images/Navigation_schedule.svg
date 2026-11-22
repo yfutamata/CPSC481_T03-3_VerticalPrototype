@@ -1,0 +1,45 @@
+<svg width="36" height="28" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="30" height="26" transform="translate(3 1)" fill="#D85246"/>
+<g clip-path="url(#clip0_19_56)">
+<rect x="5" y="3" width="3" height="3" fill="white"/>
+<rect x="9" y="3" width="3" height="3" fill="white"/>
+<rect x="13" y="3" width="3" height="3" fill="white"/>
+<rect x="17" y="3" width="3" height="3" fill="white"/>
+<rect x="21" y="3" width="3" height="3" fill="white"/>
+</g>
+<g clip-path="url(#clip1_19_56)">
+<rect x="5" y="7" width="3" height="3" fill="white"/>
+<rect x="9" y="7" width="3" height="3" fill="white"/>
+<rect x="13" y="7" width="3" height="3" fill="white"/>
+<rect x="17" y="7" width="3" height="3" fill="white"/>
+<rect x="21" y="7" width="3" height="3" fill="white"/>
+</g>
+<g clip-path="url(#clip2_19_56)">
+<rect x="5" y="11" width="3" height="3" fill="white"/>
+<rect x="9" y="11" width="3" height="3" fill="white"/>
+<rect x="13" y="11" width="3" height="3" fill="white"/>
+<rect x="17" y="11" width="3" height="3" fill="white"/>
+<rect x="21" y="11" width="3" height="3" fill="white"/>
+</g>
+<g clip-path="url(#clip3_19_56)">
+<rect x="5" y="15" width="3" height="3" fill="white"/>
+<rect x="9" y="15" width="3" height="3" fill="white"/>
+<rect x="13" y="15" width="3" height="3" fill="white"/>
+<rect x="17" y="15" width="3" height="3" fill="white"/>
+<rect x="21" y="15" width="3" height="3" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_19_56">
+<rect width="19" height="3" fill="white" transform="translate(5 3)"/>
+</clipPath>
+<clipPath id="clip1_19_56">
+<rect width="19" height="3" fill="white" transform="translate(5 7)"/>
+</clipPath>
+<clipPath id="clip2_19_56">
+<rect width="19" height="3" fill="white" transform="translate(5 11)"/>
+</clipPath>
+<clipPath id="clip3_19_56">
+<rect width="19" height="3" fill="white" transform="translate(5 15)"/>
+</clipPath>
+</defs>
+</svg>

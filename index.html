@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Calgary Stampede Navigator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===== Top bar (content changes per page) ===== -->
+    <header class="topbar">
+      <div class="logo" aria-label="Calgary Stampede"><span>C</span><span>S</span></div>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </header>
+
+    <!-- ===== Pages ===== -->
+    <main class="pages">
+
+      <!-- HOME -->
+      <section class="page" id="page-home" data-page="home" aria-label="Home">
+        <div class="welcome">Welcome</div>
+        <h2 class="live-heading"><span class="live-dot" aria-hidden="true"></span>Live Events</h2>
+        <div class="live-list">
+          <div class="placeholder-img" role="img" aria-label="Live event placeholder"></div>
+          <div class="placeholder-img" role="img" aria-label="Live event placeholder"></div>
+          <div class="placeholder-img" role="img" aria-label="Live event placeholder"></div>
+        </div>
+      </section>
+
+      <!-- SCHEDULE -->
+      <section class="page" id="page-schedule" data-page="schedule" aria-label="Schedule">
+        <div class="calendar-wrap">
+          <table class="calendar" id="calendar"></table>
+        </div>
+      </section>
+
+      <!-- FOOD -->
+      <section class="page" id="page-food" data-page="food" aria-label="Food">
+        <div class="filter-bar">
+          <span>Filters:</span>
+          <button class="chip" type="button" aria-label="Remove Nut Free filter"><span aria-hidden="true">✕</span> Nut Free</button>
+        </div>
+        <h2 class="section-title">Categories</h2>
+        <div class="category-grid" id="category-grid"></div>
+      </section>
+
+      <!-- EVENTS -->
+      <section class="page" id="page-events" data-page="events" aria-label="Events">
+        <div class="filter-bar">
+          <span>Filters:</span>
+          <button class="chip" type="button" aria-label="Remove Rodeo filter"><span aria-hidden="true">✕</span> Rodeo</button>
+        </div>
+        <h2 class="date-title">July 15, 2027</h2>
+        <ul class="event-list" id="event-list"></ul>
+      </section>
+
+      <!-- MAP -->
+      <section class="page page-map" id="page-map" data-page="map" aria-label="Map">
+        <div class="map-view" id="map-view" role="img" aria-label="Map of the Stampede grounds with a walking route"></div>
+        <button class="nav-banner" type="button">
+          <span>2 min / 100 m walk</span>
+          <strong>Start navigation?</strong>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- ===== Bottom navigation ===== -->
+    <nav class="bottom-nav" aria-label="Main navigation" id="bottom-nav"></nav>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

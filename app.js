@@ -1,0 +1,118 @@
+/* ===== Icons (simple stand-ins; swap for your Figma exports in /assets later) ===== */
+const ICONS = {
+  search:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>',
+};
+
+/* ===== Top bar content per page ===== */
+const TOPBAR = {
+  home: () => `
+  <button class="employee-login" type="button">employee<br>login</button>
+  <button class="icon-btn" type="button" aria-label="Settings">
+    <img src="images/Settings.svg" alt="" width="30" height="30">
+  </button>`,
+  food:   () => `<button class="icon-btn" type="button" aria-label="Search food">${ICONS.search}</button>`,
+  events: () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
+  schedule: () => "",
+  map:      () => "",
+};
+
+/* ===== Build the screens from data ===== */
+function buildNav() {
+  const nav = document.getElementById("bottom-nav");
+  nav.innerHTML = NAV_ITEMS.map(item => {
+    const parts = item.parts || [{ src: item.icon, active: "black" }];
+    const layers = parts.map(p => {
+      const cls = p.active === "keep" ? "" : `to-${p.active}`;
+      const f = item.frame;
+      const pos = f
+      ? `style="inset:auto;left:${p.x / f.w * 100}%;top:${p.y / f.h * 100}%;width:${p.w / f.w * 100}%;height:${p.h / f.h * 100}%"`
+    : "";
+  return `<img class="icon-part ${cls}" src="${p.src}" alt="" ${pos}>`;
+}).join("");
+    return `
+      <a class="nav-item" href="#/${item.id}" data-nav="${item.id}">
+        <span class="nav-icon">${layers}</span>
+        <span class="nav-label">${item.label}</span>
+      </a>`;
+  }).join("");
+}
+
+function buildFood() {
+  document.getElementById("category-grid").innerHTML = FOOD_CATEGORIES.map(c => `
+    <button class="category-card" type="button" data-category="${c.id}">
+      <span class="emoji" aria-hidden="true">${c.emoji}</span>${c.name}
+    </button>`).join("");
+}
+
+function buildEvents() {
+  document.getElementById("event-list").innerHTML = EVENTS.map(e => `
+    <li>
+      <button class="event-card" type="button" data-event="${e.id}">
+        <span class="event-thumb" aria-hidden="true">🐎</span>
+        <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.place}</span></span>
+      </button>
+    </li>`).join("");
+}
+
+function buildCalendar() {
+  const { days, hours, entries } = CALENDAR;
+  const head = `<thead><tr><th class="corner" scope="col">C<br>S</th>${
+    days.map(d => `<th scope="col">${d.name}<small>${d.date}</small></th>`).join("")}</tr></thead>`;
+  const body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
+    days.map((_, di) => {
+      const colours = entries[`${di},${hi}`];
+      let style = "";
+      if (colours && colours.length === 1) style = `background:${colours[0]}`;
+      if (colours && colours.length === 2) style = `background:linear-gradient(to right,${colours[0]} 50%,${colours[1]} 50%)`;
+      return `<td class="slot" style="${style}"></td>`;
+    }).join("")}</tr>`).join("");
+  document.getElementById("calendar").innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+/* Placeholder map: replace with your exported Figma map image (e.g. <img src="assets/map.png">) */
+function buildMap() {
+  document.getElementById("map-view").innerHTML = `
+    <svg viewBox="0 0 390 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="390" height="560" fill="#dcdcdc"/>
+      <g fill="#a9a9a9" stroke="#8a8a8a">
+        <rect x="60" y="30" width="150" height="90" rx="6"/>
+        <rect x="230" y="70" width="140" height="80" rx="6"/>
+        <rect x="40" y="260" width="70" height="150" rx="6"/>
+        <rect x="170" y="290" width="110" height="70" rx="6"/>
+        <rect x="260" y="230" width="100" height="60" rx="6"/>
+        <rect x="150" y="400" width="130" height="60" rx="6"/>
+      </g>
+      <path d="M52 215 Q 120 245 205 232" fill="none" stroke="#1f46f0" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>
+      <circle cx="52" cy="215" r="8" fill="#1f46f0" stroke="#fff" stroke-width="2"/>
+      <path d="M205 205c-9 0-15 7-15 15 0 11 15 27 15 27s15-16 15-27c0-8-6-15-15-15z" fill="#d93a2f"/>
+      <circle cx="205" cy="220" r="5" fill="#fff"/>
+    </svg>`;
+}
+
+/* ===== Navigation (hash-based so the browser back button works) ===== */
+const PAGES = NAV_ITEMS.map(n => n.id);
+const DEFAULT_PAGE = "home";
+
+function currentPage() {
+  const id = location.hash.replace(/^#\//, "");
+  return PAGES.includes(id) ? id : DEFAULT_PAGE;
+}
+
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === id));
+  document.querySelectorAll(".nav-item").forEach(a => {
+    if (a.dataset.nav === id) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  document.getElementById("topbar-actions").innerHTML = TOPBAR[id]();
+  document.querySelector(`.page[data-page="${id}"]`).scrollTop = 0;
+}
+
+window.addEventListener("hashchange", () => showPage(currentPage()));
+
+buildNav();
+buildFood();
+buildEvents();
+buildCalendar();
+buildMap();
+showPage(currentPage());
