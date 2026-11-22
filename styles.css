@@ -299,4 +299,97 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .nav-item[aria-current="page"] { background: var(--nav-active); color: #000; }
 
+/* ===== Sub-page header (login, settings): back button + title ===== */
+.back-btn, .topbar-title { display: none; }
+
+.app.is-subpage .logo,
+.app.is-subpage .topbar-actions,
+.app.is-subpage .bottom-nav { display: none; }
+
+.app.is-subpage .topbar {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding-left: 10px;
+}
+
+.app.is-subpage .back-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.back-btn svg { width: 24px; height: 24px; }
+
+.app.is-subpage .topbar-title {
+  display: block;
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+/* ===== Employee login ===== */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  padding: 110px 28px 24px;
+}
+.login-form label { font-size: 19px; margin-bottom: 6px; }
+.login-form input {
+  height: 38px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 16px;               /* 16px stops iPhones zooming in on focus */
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  margin-bottom: 26px;
+}
+.link-btn {
+  align-self: flex-end;
+  margin-top: -16px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: #1a6fd0;
+  font-size: 13px;
+}
+.primary-btn {
+  align-self: center;
+  width: 116px;
+  height: 36px;
+  margin-top: 22px;
+  background: #f3f3f3;
+  border: 1.5px solid #c4c4c4;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+/* ===== Settings ===== */
+.settings-list { padding: 8px 24px 24px; }
+.settings-heading {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.settings-btn {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 15px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.settings-btn.danger { background: var(--red); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

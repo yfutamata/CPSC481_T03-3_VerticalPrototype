@@ -6,8 +6,8 @@ const ICONS = {
 /* ===== Top bar content per page ===== */
 const TOPBAR = {
   home: () => `
-  <button class="employee-login" type="button">employee<br>login</button>
-  <button class="icon-btn" type="button" aria-label="Settings">
+  <button class="employee-login" type="button" data-go="login">employee<br>login</button>
+  <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
   food:   () => `<button class="icon-btn" type="button" aria-label="Search food">${ICONS.search}</button>`,
@@ -90,7 +90,8 @@ function buildMap() {
 }
 
 /* ===== Navigation (hash-based so the browser back button works) ===== */
-const PAGES = NAV_ITEMS.map(n => n.id);
+const SUBPAGES = { login: "Employee Login", settings: "Settings" };
+const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES)];
 const DEFAULT_PAGE = "home";
 
 function currentPage() {
@@ -99,14 +100,26 @@ function currentPage() {
 }
 
 function showPage(id) {
+  const isSub = id in SUBPAGES;
+  document.querySelector(".app").classList.toggle("is-subpage", isSub);
+  document.getElementById("topbar-title").textContent = isSub ? SUBPAGES[id] : "";
+
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === id));
   document.querySelectorAll(".nav-item").forEach(a => {
     if (a.dataset.nav === id) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  document.getElementById("topbar-actions").innerHTML = TOPBAR[id]();
+  document.getElementById("topbar-actions").innerHTML = TOPBAR[id] ? TOPBAR[id]() : "";
   document.querySelector(`.page[data-page="${id}"]`).scrollTop = 0;
 }
+
+document.addEventListener("click", e => {
+  const target = e.target.closest("[data-go]");
+  if (target) location.hash = "#/" + target.dataset.go;
+});
+
+/* Login form: no real login yet, so just stop the page from reloading. */
+document.getElementById("login-form").addEventListener("submit", e => e.preventDefault());
 
 window.addEventListener("hashchange", () => showPage(currentPage()));
 

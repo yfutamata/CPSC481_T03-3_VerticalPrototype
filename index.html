@@ -15,6 +15,14 @@
     <!-- ===== Top bar (content changes per page) ===== -->
     <header class="topbar">
       <div class="logo" aria-label="Calgary Stampede"><span>C</span><span>S</span></div>
+      
+      <button class="back-btn" type="button" data-go="home" aria-label="Back to home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/>
+        </svg>
+      </button>
+      <h1 class="topbar-title" id="topbar-title"></h1>
+      
       <div class="topbar-actions" id="topbar-actions"></div>
     </header>
 
@@ -66,6 +74,35 @@
           <span>2 min / 100 m walk</span>
           <strong>Start navigation?</strong>
         </button>
+      </section>
+
+      <!-- EMPLOYEE LOGIN -->
+      <section class="page" id="page-login" data-page="login" aria-label="Employee login">
+        <form class="login-form" id="login-form" novalidate>
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" autocomplete="username">
+
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password">
+
+          <button class="link-btn" type="button" id="forgot-password">Forgot password?</button>
+          <button class="primary-btn" type="submit">Login</button>
+        </form>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings" data-page="settings" aria-label="Settings">
+        <div class="settings-list">
+          <h2 class="settings-heading">App</h2>
+          <button class="settings-btn" type="button" data-setting="text-size">Text &amp; Size</button>
+          <button class="settings-btn" type="button" data-setting="accessibility">Accessibility</button>
+          <button class="settings-btn danger" type="button" data-setting="logout">Logout</button>
+
+          <h2 class="settings-heading">About</h2>
+          <button class="settings-btn" type="button" data-setting="faq">FAQ</button>
+          <button class="settings-btn" type="button" data-setting="support">Support</button>
+          <button class="settings-btn" type="button" data-setting="app-info">App Information</button>
+        </div>
       </section>
 
     </main>
