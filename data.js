@@ -41,16 +41,13 @@ const CALENDAR = {
   /* "dayIndex,hourIndex": [colour, optional second colour for a split cell] */
   entries: {
     "0,1": ["#f5d08a", "#8db8ee"],
-    "2,1": ["#8db8ee"],
     "0,2": ["#f08fd6"],
     "1,2": ["#f5d08a"],
     "3,2": ["#f5d08a"],
     "0,3": ["#c9f08a"],
     "1,3": ["#c9f08a"],
-    "2,3": ["#eca39a"],
     "1,4": ["#f08fd6"],
     "3,4": ["#d6f58a"],
-    "2,5": ["#f08fd6"],
     "3,5": ["#f08fd6", "#eca39a"],
   },
 };
