@@ -54,18 +54,34 @@ function buildEvents() {
     </li>`).join("");
 }
 
-function buildCalendar() {
+function buildCalendar(selectedDay = null) {
   const { days, hours, entries } = CALENDAR;
+
   const head = `<thead><tr><th class="corner" scope="col">C<br>S</th>${
-    days.map(d => `<th scope="col"><button class="day-btn" type="button" data-day="${d.date}">${d.name}<small>${d.date}</small></button></th>`).join("")}</tr></thead>`;
-  const body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
-    days.map((_, di) => {
-      const colours = entries[`${di},${hi}`];
-      let style = "";
-      if (colours && colours.length === 1) style = `background:${colours[0]}`;
-      if (colours && colours.length === 2) style = `background:linear-gradient(to right,${colours[0]} 50%,${colours[1]} 50%)`;
-      return `<td class="slot" style="${style}"></td>`;
-    }).join("")}</tr>`).join("");
+    days.map(d => {
+      const selected = d.date === selectedDay;
+      return `<th scope="col"${selected ? ' class="is-selected"' : ""}>` +
+        `<button class="day-btn" type="button" data-day="${d.date}"${selected ? ' aria-current="date"' : ""}>` +
+        `${d.name}<small>${d.date}</small></button></th>`;
+    }).join("")}</tr></thead>`;
+
+  let body;
+  if (selectedDay === null) {
+    /* Full view: all days side by side */
+    body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
+      days.map((_, di) => {
+        const colours = entries[`${di},${hi}`];
+        let style = "";
+        if (colours && colours.length === 1) style = `background:${colours[0]}`;
+        if (colours && colours.length === 2) style = `background:linear-gradient(to right,${colours[0]} 50%,${colours[1]} 50%)`;
+        return `<td class="slot" style="${style}"></td>`;
+      }).join("")}</tr>`).join("");
+  } else {
+    /* Day view: one wide, empty (white) slot per hour. Events will fill these later. */
+    body = hours.map(h => `<tr><td class="hour">${h}</td>` +
+      `<td class="slot" colspan="${days.length}" data-day="${selectedDay}" data-hour="${h}"></td></tr>`).join("");
+  }
+
   document.getElementById("calendar").innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
@@ -95,14 +111,32 @@ const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES)];
 const DEFAULT_PAGE = "home";
 
 function currentPage() {
-  const id = location.hash.replace(/^#\//, "");
+  const id = location.hash.replace(/^#\//, "").split("/")[0];
   return PAGES.includes(id) ? id : DEFAULT_PAGE;
 }
 
-function showPage(id) {
+function currentArg() {
+  return location.hash.replace(/^#\//, "").split("/")[1] || null;
+}
+
+const DAY_VIEW_DAYS = ["15"];   /* only Wednesday 15 has a day view so far */
+
+function showPage(id, arg = null) {
   const isSub = id in SUBPAGES;
-  document.querySelector(".app").classList.toggle("is-subpage", isSub);
+  const day = (id === "schedule" && DAY_VIEW_DAYS.includes(arg)) ? Number(arg) : null;
+
+  const app = document.querySelector(".app");
+  app.classList.toggle("is-subpage", isSub);
+  app.classList.toggle("is-dayview", day !== null);
+
+  /* The back arrow goes Home from login/settings, and to the full schedule from a day view */
+  const back = document.querySelector(".back-btn");
+  back.dataset.go = isSub ? "home" : "schedule";
+  back.setAttribute("aria-label", isSub ? "Back to home" : "Back to full schedule");
+
   document.getElementById("topbar-title").textContent = isSub ? SUBPAGES[id] : "";
+
+  if (id === "schedule") buildCalendar(day);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === id));
   document.querySelectorAll(".nav-item").forEach(a => {
@@ -114,18 +148,22 @@ function showPage(id) {
 }
 
 document.addEventListener("click", e => {
-  const target = e.target.closest("[data-go]");
-  if (target) location.hash = "#/" + target.dataset.go;
+  const go = e.target.closest("[data-go]");
+  if (go) { location.hash = "#/" + go.dataset.go; return; }
+
+  const dayBtn = e.target.closest(".day-btn");
+  if (dayBtn && DAY_VIEW_DAYS.includes(dayBtn.dataset.day)) {
+    location.hash = "#/schedule/" + dayBtn.dataset.day;
+  }
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */
 document.getElementById("login-form").addEventListener("submit", e => e.preventDefault());
 
-window.addEventListener("hashchange", () => showPage(currentPage()));
+window.addEventListener("hashchange", () => showPage(currentPage(), currentArg()));
 
 buildNav();
 buildFood();
 buildEvents();
-buildCalendar();
 buildMap();
-showPage(currentPage());
+showPage(currentPage(), currentArg());

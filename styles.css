@@ -216,9 +216,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Schedule */
 .calendar-wrap {
-  height: 100%;                 /* fill the page so there's no empty gap below */
+  height: 100%;
   padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
+.calendar-box { flex: 1 1 0; min-height: 0; }   /* the table fills this box */
 .calendar {
   width: 100%;
   height: 100%;
@@ -264,6 +268,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .day-btn:hover { background: #dcdcdc; }
 .day-btn:active { background: #cfcfcf; }
 .day-btn:focus-visible { outline-offset: -4px; }   /* keeps the focus ring inside the cell */
+
+/* Selected day in the header (Wed 15 in the day view) */
+.calendar th.is-selected { background: var(--red); color: #fff; }
+.calendar th.is-selected .day-btn:hover,
+.calendar th.is-selected .day-btn:active { background: var(--red-dark); }
+
+/* Add Event button: only shown in the day view */
+.add-event-btn {
+  display: none;
+  flex: 0 0 auto;
+  height: 44px;
+  background: var(--red);
+  color: #fff;
+  border: 0;
+  border-radius: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgba(0,0,0,.25);
+}
+.add-event-btn:active { background: var(--red-dark); }
+.app.is-dayview .add-event-btn { display: block; }
 
 /* Map */
 .page-map { position: relative; overflow: hidden; background: #d9d9d9; }
@@ -326,21 +351,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .nav-item[aria-current="page"] { background: var(--nav-active); color: #000; }
 
-/* ===== Sub-page header (login, settings): back button + title ===== */
+/* ===== Back button header (login, settings) and the schedule day view ===== */
 .back-btn, .topbar-title { display: none; }
 
 .app.is-subpage .logo,
 .app.is-subpage .topbar-actions,
-.app.is-subpage .bottom-nav { display: none; }
+.app.is-subpage .bottom-nav,
+.app.is-dayview .logo,
+.app.is-dayview .topbar-actions { display: none; }
 
-.app.is-subpage .topbar {
+.app.is-subpage .topbar,
+.app.is-dayview .topbar {
   justify-content: flex-start;
   align-items: center;
   gap: 12px;
   padding-left: 10px;
 }
 
-.app.is-subpage .back-btn {
+.app.is-subpage .back-btn,
+.app.is-dayview .back-btn {
   display: grid;
   place-items: center;
   width: 36px;
