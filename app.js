@@ -119,8 +119,9 @@ function commitAdd(ev, toRemove) {
   location.hash = `#/schedule/${ev.day}`;
 }
 
-/* ===== Time conflict popup ===== */
-let pending = null;   /* { ev, conflicts } while the popup is open */
+/* ===== Popups ===== */
+let pending = null;   /* { ev, conflicts } while the conflict popup is open */
+let viewing = null;   /* the event shown in the event popup */
 
 function openConflictModal(ev, conflicts) {
   pending = { ev, conflicts };
@@ -131,9 +132,29 @@ function openConflictModal(ev, conflicts) {
   document.getElementById("conflict-keep").focus();   /* the safe choice is focused first */
 }
 
-function closeConflictModal() {
+function openEventModal(ev) {
+  viewing = ev;
+  document.getElementById("event-modal-title").textContent = ev.name;
+  document.getElementById("event-modal-body").innerHTML = `
+    <p class="modal-detail"><span class="detail-label">Date and time:</span> ${ev.dateTime}</p>
+    <p class="modal-detail"><span class="detail-label">Location:</span> ${ev.location}</p>
+    <p class="modal-detail"><span class="detail-label">Entry Fee:</span> ${ev.fee}</p>`;
+  document.getElementById("event-modal").classList.add("is-open");
+  document.querySelector("#event-modal .modal-close").focus();   /* nothing is deleted by accident */
+}
+
+/* Closes whichever popup is open, without changing the schedule */
+function closeModals() {
   pending = null;
+  viewing = null;
   document.getElementById("conflict-modal").classList.remove("is-open");
+  document.getElementById("event-modal").classList.remove("is-open");
+}
+
+function deleteEvent(ev) {
+  schedule = schedule.filter(id => id !== ev.id);
+  saveSchedule();
+  renderRoute();   /* closes the popup and redraws the calendar */
 }
 
 /* Hard-stop gradient so 2+ events in one cell show side by side */
@@ -143,6 +164,14 @@ function fillStyle(colours) {
   const n = colours.length;
   const stops = colours.map((c, i) => `${c} ${i * 100 / n}% ${(i + 1) * 100 / n}%`).join(",");
   return `background:linear-gradient(to right,${stops})`;
+}
+
+/* The coloured, clickable blocks for events in one cell */
+function eventBlocks(events, showNames) {
+  return `<div class="slot-events">${events.map(ev =>
+    `<button class="slot-event" type="button" data-event-id="${ev.id}" ` +
+    `aria-label="${ev.name}, ${ev.dateTime}" style="background:${ev.colour}">` +
+    `${showNames ? ev.name : ""}</button>`).join("")}</div>`;
 }
 
 function buildCalendar(selectedDay = null) {
@@ -158,26 +187,22 @@ function buildCalendar(selectedDay = null) {
 
   let body;
   if (selectedDay === null) {
-    /* Full view: all days side by side. Added events show as colours. */
+    /* Full view: all days side by side. Added events are colour blocks (names don't fit). */
     body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
       days.map((d, di) => {
         const hour = START_HOUR + hi;
-        const added = scheduledOn(d.date)
-          .filter(ev => ev.start <= hour && hour < ev.end)
-          .map(ev => ev.colour);
-        const colours = added.length ? added : entries[`${di},${hi}`];
-        return `<td class="slot" style="${fillStyle(colours)}"></td>`;
+        const here = scheduledOn(d.date).filter(ev => ev.start <= hour && hour < ev.end);
+        if (here.length) return `<td class="slot">${eventBlocks(here, false)}</td>`;
+        return `<td class="slot" style="${fillStyle(entries[`${di},${hi}`])}"></td>`;
       }).join("")}</tr>`).join("");
   } else {
     /* Day view: one wide slot per hour, with the event names inside */
     body = hours.map((h, hi) => {
       const hour = START_HOUR + hi;
       const here = scheduledOn(selectedDay).filter(ev => ev.start <= hour && hour < ev.end);
-      const blocks = here.map(ev =>
-        `<div class="slot-event" style="background:${ev.colour}">${ev.name}</div>`).join("");
       return `<tr><td class="hour">${h}</td>` +
         `<td class="slot" colspan="${days.length}" data-day="${selectedDay}" data-hour="${hour}">` +
-        (blocks ? `<div class="slot-events">${blocks}</div>` : "") +
+        (here.length ? eventBlocks(here, true) : "") +
         `</td></tr>`;
     }).join("");
   }
@@ -270,7 +295,7 @@ function showPage(id, arg = null, sub = null, item = null) {
 }
 
 function renderRoute() {
-  closeConflictModal();   /* e.g. the browser back button while the popup is open */
+  closeModals();   /* e.g. the browser back button while a popup is open */
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
@@ -295,22 +320,37 @@ document.addEventListener("click", e => {
     return;
   }
 
+  /* Click an event on the calendar */
+  const slotEvent = e.target.closest(".slot-event");
+  if (slotEvent) {
+    const ev = eventById(slotEvent.dataset.eventId);
+    if (ev) openEventModal(ev);
+    return;
+  }
+
+  /* Popup buttons */
+  if (e.target.closest("[data-close-modal]")) { closeModals(); return; }
+
+  if (viewing && e.target.closest("#event-delete")) {
+    deleteEvent(viewing);
+    return;
+  }
   if (pending && e.target.closest("#conflict-replace")) {
     const { ev, conflicts } = pending;
-    closeConflictModal();
+    closeModals();
     commitAdd(ev, conflicts);
     return;
   }
   if (pending && e.target.closest("#conflict-keep")) {
     const { ev } = pending;
-    closeConflictModal();
+    closeModals();
     commitAdd(ev, []);
   }
 });
 
-/* Escape closes the popup without changing the schedule */
+/* Escape closes a popup without changing the schedule */
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") closeConflictModal();
+  if (e.key === "Escape") closeModals();
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */
