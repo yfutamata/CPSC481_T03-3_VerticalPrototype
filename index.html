@@ -126,6 +126,17 @@
 
     <!-- ===== Bottom navigation ===== -->
     <nav class="bottom-nav" aria-label="Main navigation" id="bottom-nav"></nav>
+
+    <!-- ===== Time conflict popup (opened by app.js) ===== -->
+    <div class="modal-backdrop" id="conflict-modal">
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="conflict-text">
+        <p class="modal-text" id="conflict-text"></p>
+        <div class="modal-actions">
+          <button class="modal-btn primary" type="button" id="conflict-replace">Replace</button>
+          <button class="modal-btn" type="button" id="conflict-keep">Keep both</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="data.js"></script>

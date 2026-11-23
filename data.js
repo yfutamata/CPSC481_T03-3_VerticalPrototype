@@ -52,9 +52,11 @@ const CALENDAR = {
   },
 };
 
+const START_HOUR = 10;   /* the first row of the calendar is 10am */
+
 const WED15_EVENTS = [
-  { id: "magic-show",             name: "Magic Show",             category: "Show",        emoji: "🎩", dateTime: "July 15, 10am-11am", location: "", fee: "$10"  },
-  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", emoji: "🏍️", dateTime: "July 15, 11am-12pm", location: "", fee: "$5"   },
-  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        emoji: "🐕", dateTime: "July 15, 11am-12pm", location: "", fee: "Free" },
-  { id: "concert",                name: "Concert",                category: "Music",       emoji: "🎤", dateTime: "July 15, 1pm-2pm",   location: "", fee: "Free" },
+  { id: "magic-show",             name: "Magic Show",             category: "Show",        emoji: "🎩", day: 15, start: 10, end: 11, colour: "#8db8ee", dateTime: "July 15, 10am-11am", location: "", fee: "$10"  },
+  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", emoji: "🏍️", day: 15, start: 11, end: 12, colour: "#eca39a", dateTime: "July 15, 11am-12pm", location: "", fee: "$5"   },
+  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        emoji: "🐕", day: 15, start: 11, end: 12, colour: "#f08fd6", dateTime: "July 15, 11am-12pm", location: "", fee: "Free" },
+  { id: "concert",                name: "Concert",                category: "Music",       emoji: "🎤", day: 15, start: 13, end: 14, colour: "#c9f08a", dateTime: "July 15, 1pm-2pm",   location: "", fee: "Free" },
 ];

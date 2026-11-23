@@ -80,6 +80,71 @@ function buildEventDetail(ev) {
     </div>`;
 }
 
+/* ===== Schedule: the list of added event ids, saved in localStorage ===== */
+const SCHEDULE_KEY = "stampede-schedule";
+
+function loadSchedule() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SCHEDULE_KEY));
+    return Array.isArray(saved) ? saved.filter(id => WED15_EVENTS.some(e => e.id === id)) : [];
+  } catch {
+    return [];
+  }
+}
+function saveSchedule() {
+  try { localStorage.setItem(SCHEDULE_KEY, JSON.stringify(schedule)); } catch {}
+}
+
+let schedule = loadSchedule();
+
+const eventById = id => WED15_EVENTS.find(e => e.id === id);
+const overlaps  = (a, b) => a.start < b.end && b.start < a.end;
+const scheduledOn = day => schedule.map(eventById).filter(ev => ev && ev.day === day);
+
+/* Add an event. If its time overlaps something already added, ask first. */
+function addToSchedule(ev) {
+  if (schedule.includes(ev.id)) {            /* already added: just show the calendar */
+    location.hash = `#/schedule/${ev.day}`;
+    return;
+  }
+  const conflicts = scheduledOn(ev.day).filter(other => overlaps(ev, other));
+  if (conflicts.length === 0) commitAdd(ev, []);
+  else openConflictModal(ev, conflicts);
+}
+
+function commitAdd(ev, toRemove) {
+  schedule = schedule.filter(id => !toRemove.some(o => o.id === id));
+  schedule.push(ev.id);
+  saveSchedule();
+  location.hash = `#/schedule/${ev.day}`;
+}
+
+/* ===== Time conflict popup ===== */
+let pending = null;   /* { ev, conflicts } while the popup is open */
+
+function openConflictModal(ev, conflicts) {
+  pending = { ev, conflicts };
+  const names = conflicts.map(c => c.name).join(" and ");
+  document.getElementById("conflict-text").textContent =
+    `${ev.name}'s time conflicts with ${names}, replace ${names} with ${ev.name}?`;
+  document.getElementById("conflict-modal").classList.add("is-open");
+  document.getElementById("conflict-keep").focus();   /* the safe choice is focused first */
+}
+
+function closeConflictModal() {
+  pending = null;
+  document.getElementById("conflict-modal").classList.remove("is-open");
+}
+
+/* Hard-stop gradient so 2+ events in one cell show side by side */
+function fillStyle(colours) {
+  if (!colours || colours.length === 0) return "";
+  if (colours.length === 1) return `background:${colours[0]}`;
+  const n = colours.length;
+  const stops = colours.map((c, i) => `${c} ${i * 100 / n}% ${(i + 1) * 100 / n}%`).join(",");
+  return `background:linear-gradient(to right,${stops})`;
+}
+
 function buildCalendar(selectedDay = null) {
   const { days, hours, entries } = CALENDAR;
 
@@ -93,19 +158,28 @@ function buildCalendar(selectedDay = null) {
 
   let body;
   if (selectedDay === null) {
-    /* Full view: all days side by side */
+    /* Full view: all days side by side. Added events show as colours. */
     body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
-      days.map((_, di) => {
-        const colours = entries[`${di},${hi}`];
-        let style = "";
-        if (colours && colours.length === 1) style = `background:${colours[0]}`;
-        if (colours && colours.length === 2) style = `background:linear-gradient(to right,${colours[0]} 50%,${colours[1]} 50%)`;
-        return `<td class="slot" style="${style}"></td>`;
+      days.map((d, di) => {
+        const hour = START_HOUR + hi;
+        const added = scheduledOn(d.date)
+          .filter(ev => ev.start <= hour && hour < ev.end)
+          .map(ev => ev.colour);
+        const colours = added.length ? added : entries[`${di},${hi}`];
+        return `<td class="slot" style="${fillStyle(colours)}"></td>`;
       }).join("")}</tr>`).join("");
   } else {
-    /* Day view: one wide, empty (white) slot per hour. Events will fill these later. */
-    body = hours.map(h => `<tr><td class="hour">${h}</td>` +
-      `<td class="slot" colspan="${days.length}" data-day="${selectedDay}" data-hour="${h}"></td></tr>`).join("");
+    /* Day view: one wide slot per hour, with the event names inside */
+    body = hours.map((h, hi) => {
+      const hour = START_HOUR + hi;
+      const here = scheduledOn(selectedDay).filter(ev => ev.start <= hour && hour < ev.end);
+      const blocks = here.map(ev =>
+        `<div class="slot-event" style="background:${ev.colour}">${ev.name}</div>`).join("");
+      return `<tr><td class="hour">${h}</td>` +
+        `<td class="slot" colspan="${days.length}" data-day="${selectedDay}" data-hour="${hour}">` +
+        (blocks ? `<div class="slot-events">${blocks}</div>` : "") +
+        `</td></tr>`;
+    }).join("");
   }
 
   document.getElementById("calendar").innerHTML = head + `<tbody>${body}</tbody>`;
@@ -196,6 +270,7 @@ function showPage(id, arg = null, sub = null, item = null) {
 }
 
 function renderRoute() {
+  closeConflictModal();   /* e.g. the browser back button while the popup is open */
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
@@ -211,7 +286,31 @@ document.addEventListener("click", e => {
 
   if (e.target.closest("#add-event-btn")) {
     location.hash = `#/schedule/${currentArg()}/add`;
+    return;
   }
+
+  if (e.target.closest('[data-action="add-to-schedule"]')) {
+    const ev = eventById(currentItem());
+    if (ev) addToSchedule(ev);
+    return;
+  }
+
+  if (pending && e.target.closest("#conflict-replace")) {
+    const { ev, conflicts } = pending;
+    closeConflictModal();
+    commitAdd(ev, conflicts);
+    return;
+  }
+  if (pending && e.target.closest("#conflict-keep")) {
+    const { ev } = pending;
+    closeConflictModal();
+    commitAdd(ev, []);
+  }
+});
+
+/* Escape closes the popup without changing the schedule */
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeConflictModal();
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */

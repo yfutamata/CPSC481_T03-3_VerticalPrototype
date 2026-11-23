@@ -523,4 +523,55 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: #fff;
 }
 
+/* ===== Events shown inside the day-view time slots ===== */
+.calendar td.slot { position: relative; }
+.slot-events { position: absolute; inset: 0; display: flex; }
+.slot-event {
+  flex: 1 1 0;                 /* two events in one slot share the width side by side */
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.slot-event + .slot-event { border-left: 1px solid var(--line); }
+
+/* ===== Time conflict popup ===== */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, .45);
+}
+.modal-backdrop.is-open { display: grid; }
+.modal {
+  width: 100%;
+  padding: 18px 16px 16px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.modal-text { margin: 0 0 16px; font-size: 16px; line-height: 1.35; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-btn {
+  height: 44px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.modal-btn.primary { background: var(--red); color: #fff; }
+.modal-btn.primary:active { background: var(--red-dark); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
