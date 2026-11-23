@@ -58,11 +58,26 @@ function buildEvents() {
 function buildAddEventList() {
   document.getElementById("add-event-list").innerHTML = WED15_EVENTS.map(e => `
     <li>
-      <button class="event-card" type="button" data-event="${e.id}">
+      <button class="event-card" type="button" data-event="${e.id}" data-go="schedule/15/add/${e.id}">
         <span class="event-thumb" aria-hidden="true">${e.emoji}</span>
-        <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.place}</span></span>
+        <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.location || "Location TBD"}</span></span>
       </button>
     </li>`).join("");
+}
+
+function buildEventDetail(ev) {
+  const tile = `<span class="detail-img">${ev.emoji}</span>`;
+  document.getElementById("event-detail").innerHTML = `
+    <div class="detail-body">
+      <div class="detail-images" aria-hidden="true">${tile}${tile}${tile}</div>
+      <p class="detail-field"><span class="detail-label">Date and time:</span> ${ev.dateTime}</p>
+      <p class="detail-field"><span class="detail-label">Location:</span> ${ev.location}</p>
+      <p class="detail-field"><span class="detail-label">Entry Fee:</span> ${ev.fee}</p>
+    </div>
+    <div class="detail-actions">
+      <button class="detail-btn" type="button" data-action="directions">Get Directions</button>
+      <button class="detail-btn" type="button" data-action="add-to-schedule">Add to Schedule</button>
+    </div>`;
 }
 
 function buildCalendar(selectedDay = null) {
@@ -121,7 +136,7 @@ const SUBPAGES = { login: "Employee Login", settings: "Settings" };
 const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES)];
 const DEFAULT_PAGE = "home";
 
-/* The route is split on "/": #/schedule/15/add  ->  ["schedule", "15", "add"] */
+/* The route is split on "/": #/schedule/15/add/magic-show -> ["schedule","15","add","magic-show"] */
 function routeParts() {
   return location.hash.replace(/^#\//, "").split("/");
 }
@@ -129,27 +144,34 @@ function currentPage() {
   const id = routeParts()[0];
   return PAGES.includes(id) ? id : DEFAULT_PAGE;
 }
-function currentArg() { return routeParts()[1] || null; }
-function currentSub() { return routeParts()[2] || null; }
+function currentArg()  { return routeParts()[1] || null; }
+function currentSub()  { return routeParts()[2] || null; }
+function currentItem() { return routeParts()[3] || null; }
 
 const DAY_VIEW_DAYS = ["15"];   /* only Wednesday 15 has a day view so far */
 
-function showPage(id, arg = null, sub = null) {
+function showPage(id, arg = null, sub = null, item = null) {
   const isSub  = id in SUBPAGES;
   const day    = (id === "schedule" && DAY_VIEW_DAYS.includes(arg)) ? Number(arg) : null;
   const adding = day !== null && sub === "add";
-  const view   = adding ? "add-event" : id;      /* which <section> is shown */
+  const ev     = (adding && item) ? (WED15_EVENTS.find(e => e.id === item) || null) : null;
+  const detail = ev !== null;
+  const view   = detail ? "event-detail" : adding ? "add-event" : id;   /* which <section> is shown */
 
   const app = document.querySelector(".app");
   app.classList.toggle("is-subpage", isSub);
   app.classList.toggle("is-dayview", day !== null);
-  app.classList.toggle("is-adding", adding);
+  app.classList.toggle("is-adding", adding && !detail);
+  app.classList.toggle("is-detail", detail);
 
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
   if (isSub) {
     back.dataset.go = "home";
     back.setAttribute("aria-label", "Back to home");
+  } else if (detail) {
+    back.dataset.go = `schedule/${day}/add`;
+    back.setAttribute("aria-label", "Back to the event list");
   } else if (adding) {
     back.dataset.go = `schedule/${day}`;
     back.setAttribute("aria-label", "Back to the day schedule");
@@ -158,9 +180,11 @@ function showPage(id, arg = null, sub = null) {
     back.setAttribute("aria-label", "Back to full schedule");
   }
 
-  document.getElementById("topbar-title").textContent = isSub ? SUBPAGES[id] : "";
+  document.getElementById("topbar-title").textContent =
+    isSub ? SUBPAGES[id] : detail ? ev.name : "";
 
   if (view === "schedule") buildCalendar(day);
+  if (detail) buildEventDetail(ev);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll(".nav-item").forEach(a => {
@@ -172,7 +196,7 @@ function showPage(id, arg = null, sub = null) {
 }
 
 function renderRoute() {
-  showPage(currentPage(), currentArg(), currentSub());
+  showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
 document.addEventListener("click", e => {

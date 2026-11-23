@@ -53,8 +53,8 @@ const CALENDAR = {
 };
 
 const WED15_EVENTS = [
-  { id: "magic-show",             name: "Magic Show",             category: "Show",        place: "Location TBD", emoji: "🎩" },
-  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", place: "Location TBD", emoji: "🏍️" },
-  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        place: "Location TBD", emoji: "🐕" },
-  { id: "concert",                name: "Concert",                category: "Music",       place: "Location TBD", emoji: "🎤" },
+  { id: "magic-show",             name: "Magic Show",             category: "Show",        emoji: "🎩", dateTime: "July 15, 10am-11am", location: "", fee: "$10"  },
+  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", emoji: "🏍️", dateTime: "July 15, 11am-12pm", location: "", fee: "$5"   },
+  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        emoji: "🐕", dateTime: "July 15, 11am-12pm", location: "", fee: "Free" },
+  { id: "concert",                name: "Concert",                category: "Music",       emoji: "🎤", dateTime: "July 15, 1pm-2pm",   location: "", fee: "Free" },
 ];
