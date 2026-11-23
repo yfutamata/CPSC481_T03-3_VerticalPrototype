@@ -51,3 +51,10 @@ const CALENDAR = {
     "3,5": ["#f08fd6", "#eca39a"],
   },
 };
+
+const WED15_EVENTS = [
+  { id: "magic-show",             name: "Magic Show",             category: "Show",        place: "Location TBD", emoji: "🎩" },
+  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", place: "Location TBD", emoji: "🏍️" },
+  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        place: "Location TBD", emoji: "🐕" },
+  { id: "concert",                name: "Concert",                category: "Music",       place: "Location TBD", emoji: "🎤" },
+];

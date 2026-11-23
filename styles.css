@@ -390,6 +390,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 500;
 }
 
+.app.is-adding .topbar-actions { display: flex; margin-left: auto; }
+
 /* ===== Employee login ===== */
 #page-login.is-active {
   display: flex;

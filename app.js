@@ -12,6 +12,7 @@ const TOPBAR = {
   </button>`,
   food:   () => `<button class="icon-btn" type="button" aria-label="Search food">${ICONS.search}</button>`,
   events: () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
+  "add-event": () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
   schedule: () => "",
   map:      () => "",
 };
@@ -49,6 +50,16 @@ function buildEvents() {
     <li>
       <button class="event-card" type="button" data-event="${e.id}">
         <span class="event-thumb" aria-hidden="true">🐎</span>
+        <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.place}</span></span>
+      </button>
+    </li>`).join("");
+}
+
+function buildAddEventList() {
+  document.getElementById("add-event-list").innerHTML = WED15_EVENTS.map(e => `
+    <li>
+      <button class="event-card" type="button" data-event="${e.id}">
+        <span class="event-thumb" aria-hidden="true">${e.emoji}</span>
         <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.place}</span></span>
       </button>
     </li>`).join("");
@@ -110,41 +121,58 @@ const SUBPAGES = { login: "Employee Login", settings: "Settings" };
 const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES)];
 const DEFAULT_PAGE = "home";
 
+/* The route is split on "/": #/schedule/15/add  ->  ["schedule", "15", "add"] */
+function routeParts() {
+  return location.hash.replace(/^#\//, "").split("/");
+}
 function currentPage() {
-  const id = location.hash.replace(/^#\//, "").split("/")[0];
+  const id = routeParts()[0];
   return PAGES.includes(id) ? id : DEFAULT_PAGE;
 }
-
-function currentArg() {
-  return location.hash.replace(/^#\//, "").split("/")[1] || null;
-}
+function currentArg() { return routeParts()[1] || null; }
+function currentSub() { return routeParts()[2] || null; }
 
 const DAY_VIEW_DAYS = ["15"];   /* only Wednesday 15 has a day view so far */
 
-function showPage(id, arg = null) {
-  const isSub = id in SUBPAGES;
-  const day = (id === "schedule" && DAY_VIEW_DAYS.includes(arg)) ? Number(arg) : null;
+function showPage(id, arg = null, sub = null) {
+  const isSub  = id in SUBPAGES;
+  const day    = (id === "schedule" && DAY_VIEW_DAYS.includes(arg)) ? Number(arg) : null;
+  const adding = day !== null && sub === "add";
+  const view   = adding ? "add-event" : id;      /* which <section> is shown */
 
   const app = document.querySelector(".app");
   app.classList.toggle("is-subpage", isSub);
   app.classList.toggle("is-dayview", day !== null);
+  app.classList.toggle("is-adding", adding);
 
-  /* The back arrow goes Home from login/settings, and to the full schedule from a day view */
+  /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
-  back.dataset.go = isSub ? "home" : "schedule";
-  back.setAttribute("aria-label", isSub ? "Back to home" : "Back to full schedule");
+  if (isSub) {
+    back.dataset.go = "home";
+    back.setAttribute("aria-label", "Back to home");
+  } else if (adding) {
+    back.dataset.go = `schedule/${day}`;
+    back.setAttribute("aria-label", "Back to the day schedule");
+  } else {
+    back.dataset.go = "schedule";
+    back.setAttribute("aria-label", "Back to full schedule");
+  }
 
   document.getElementById("topbar-title").textContent = isSub ? SUBPAGES[id] : "";
 
-  if (id === "schedule") buildCalendar(day);
+  if (view === "schedule") buildCalendar(day);
 
-  document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === id));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll(".nav-item").forEach(a => {
-    if (a.dataset.nav === id) a.setAttribute("aria-current", "page");
+    if (a.dataset.nav === id) a.setAttribute("aria-current", "page");   /* Schedule stays highlighted */
     else a.removeAttribute("aria-current");
   });
-  document.getElementById("topbar-actions").innerHTML = TOPBAR[id] ? TOPBAR[id]() : "";
-  document.querySelector(`.page[data-page="${id}"]`).scrollTop = 0;
+  document.getElementById("topbar-actions").innerHTML = TOPBAR[view] ? TOPBAR[view]() : "";
+  document.querySelector(`.page[data-page="${view}"]`).scrollTop = 0;
+}
+
+function renderRoute() {
+  showPage(currentPage(), currentArg(), currentSub());
 }
 
 document.addEventListener("click", e => {
@@ -154,16 +182,22 @@ document.addEventListener("click", e => {
   const dayBtn = e.target.closest(".day-btn");
   if (dayBtn && DAY_VIEW_DAYS.includes(dayBtn.dataset.day)) {
     location.hash = "#/schedule/" + dayBtn.dataset.day;
+    return;
+  }
+
+  if (e.target.closest("#add-event-btn")) {
+    location.hash = `#/schedule/${currentArg()}/add`;
   }
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */
 document.getElementById("login-form").addEventListener("submit", e => e.preventDefault());
 
-window.addEventListener("hashchange", () => showPage(currentPage(), currentArg()));
+window.addEventListener("hashchange", renderRoute);
 
 buildNav();
 buildFood();
 buildEvents();
+buildAddEventList();
 buildMap();
-showPage(currentPage(), currentArg());
+renderRoute();
