@@ -84,6 +84,29 @@ function buildEvents() {
     </li>`).join("");
 }
 
+/* Home page highlights are sourced from event listings attached to map venues. */
+function buildLiveEvents() {
+  const featuredIds = ["stampede-rodeo", "coke-afternoon", "dog-bowl", "concert"];
+  const liveEvents = featuredIds.map(id => {
+    for (const place of MAP_DATA.places) {
+      const event = (place.events || []).find(item => item.id === id);
+      if (event) return { ...event, place };
+    }
+    return null;
+  }).filter(Boolean);
+
+  document.getElementById("live-events").innerHTML = liveEvents.map(({ title, time, category, place }) => `
+    <a class="live-event-card" href="#/map" aria-label="${title}, ${place.title}, ${time}">
+      ${place.image ? `<img class="live-event-image" src="${place.image}" alt="" loading="lazy">` : `<span class="live-event-image live-event-image--fallback" aria-hidden="true">🎪</span>`}
+      <span class="live-event-content">
+        <span class="live-event-status"><span class="live-dot" aria-hidden="true"></span>On the map</span>
+        <strong>${title}</strong>
+        <span>${place.title}</span>
+        <span class="live-event-meta">${time} · ${category}</span>
+      </span>
+    </a>`).join("");
+}
+
 function buildAddEventList() {
   document.getElementById("add-event-list").innerHTML = WED15_EVENTS.map(e => `
     <li>
@@ -1543,6 +1566,7 @@ document.getElementById("food-search-input").addEventListener("input", e => {
 buildNav();
 buildFood();
 buildEvents();
+buildLiveEvents();
 buildAddEventList();
 buildMap();
 renderRoute();
