@@ -10,7 +10,8 @@ const TOPBAR = {
   <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
-  food:   () => `<button class="icon-btn" type="button" aria-label="Search food">${ICONS.search}</button>`,
+  food:   () => `<button class="icon-btn" type="button" data-go="food/search" aria-label="Search food">${ICONS.search}</button>`,
+  "food-search": () => `<button class="icon-btn" type="button" data-go="food" aria-label="Close search">${ICONS.search}</button>`,
   events: () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
   "add-event": () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
   schedule: () => "",
@@ -230,6 +231,54 @@ function buildMap() {
     </svg>`;
 }
 
+/* ===== Food search ===== */
+let foodQuery = "";
+let foodFilters = [];   /* active filters, e.g. ["Nut Free"] */
+
+function matchesFood(item) {
+  const q = foodQuery.trim().toLowerCase();
+  const text = [item.name, ...item.tags].join(" ").toLowerCase();
+  return (!q || text.includes(q)) && foodFilters.every(f => item.tags.includes(f));
+}
+
+function toggleFoodFilter(filter) {
+  foodFilters = foodFilters.includes(filter)
+    ? foodFilters.filter(f => f !== filter)
+    : [...foodFilters, filter];
+  renderFoodSearch();
+}
+
+function setFilterMenu(open) {
+  document.getElementById("filter-dropdown").hidden = !open;
+  document.getElementById("filter-toggle").setAttribute("aria-expanded", String(open));
+}
+
+function renderFoodSearch() {
+  document.getElementById("applied-chips").innerHTML = foodFilters.length
+    ? foodFilters.map(f => `
+        <button class="chip" type="button" data-remove-filter="${f}" aria-label="Remove ${f} filter">
+          <span aria-hidden="true">✕</span> ${f}
+        </button>`).join("")
+    : `<span class="muted">None</span>`;
+
+  document.getElementById("filter-dropdown").innerHTML = FOOD_FILTERS.map(f => {
+    const on = foodFilters.includes(f);
+    return `<li><button class="filter-option" type="button" data-toggle-filter="${f}" aria-pressed="${on}">
+      <span class="check" aria-hidden="true">${on ? "✓" : ""}</span>${f}</button></li>`;
+  }).join("");
+
+  const items = FOOD_ITEMS.filter(matchesFood);
+  document.getElementById("food-list").innerHTML = items.length
+    ? items.map(i => `
+        <li>
+          <div class="event-card">
+            <span class="event-thumb" aria-hidden="true">${i.emoji}</span>
+            <span class="event-text"><strong>${i.name}</strong><span>${i.tags.join(" • ")}</span></span>
+          </div>
+        </li>`).join("")
+    : `<li class="empty-state">No items match your search.</li>`;
+}
+
 /* ===== Navigation (hash-based so the browser back button works) ===== */
 const SUBPAGES = { login: "Employee Login", settings: "Settings" };
 const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES)];
@@ -255,7 +304,8 @@ function showPage(id, arg = null, sub = null, item = null) {
   const adding = day !== null && sub === "add";
   const ev     = (adding && item) ? (WED15_EVENTS.find(e => e.id === item) || null) : null;
   const detail = ev !== null;
-  const view   = detail ? "event-detail" : adding ? "add-event" : id;   /* which <section> is shown */
+  const foodSearch = id === "food" && arg === "search";
+  const view   = detail ? "event-detail" : adding ? "add-event" : foodSearch ? "food-search" : id;   /* which <section> is shown */
 
   const app = document.querySelector(".app");
   app.classList.toggle("is-subpage", isSub);
@@ -284,6 +334,7 @@ function showPage(id, arg = null, sub = null, item = null) {
 
   if (view === "schedule") buildCalendar(day);
   if (detail) buildEventDetail(ev);
+  if (view === "food-search") renderFoodSearch();
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll(".nav-item").forEach(a => {
@@ -295,13 +346,31 @@ function showPage(id, arg = null, sub = null, item = null) {
 }
 
 function renderRoute() {
-  closeModals();   /* e.g. the browser back button while a popup is open */
+  closeModals();
+  setFilterMenu(false);
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
 document.addEventListener("click", e => {
   const go = e.target.closest("[data-go]");
   if (go) { location.hash = "#/" + go.dataset.go; return; }
+
+  if (e.target.closest("#filter-toggle")) {
+    setFilterMenu(document.getElementById("filter-dropdown").hidden);
+    return;
+  }
+  const filterOption = e.target.closest("[data-toggle-filter]");
+  if (filterOption) {
+    toggleFoodFilter(filterOption.dataset.toggleFilter);
+    setFilterMenu(false);
+    return;
+  }
+  const removeChip = e.target.closest("[data-remove-filter]");
+  if (removeChip) {
+    toggleFoodFilter(removeChip.dataset.removeFilter);
+    return;
+  }
+  if (!e.target.closest(".filter-menu")) setFilterMenu(false);   /* a click elsewhere closes the dropdown */
 
   const dayBtn = e.target.closest(".day-btn");
   if (dayBtn && DAY_VIEW_DAYS.includes(dayBtn.dataset.day)) {
@@ -348,15 +417,19 @@ document.addEventListener("click", e => {
   }
 });
 
-/* Escape closes a popup without changing the schedule */
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") closeModals();
+  if (e.key === "Escape") { closeModals(); setFilterMenu(false); }
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */
 document.getElementById("login-form").addEventListener("submit", e => e.preventDefault());
 
 window.addEventListener("hashchange", renderRoute);
+
+document.getElementById("food-search-input").addEventListener("input", e => {
+  foodQuery = e.target.value;
+  renderFoodSearch();
+});
 
 buildNav();
 buildFood();

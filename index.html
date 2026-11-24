@@ -54,10 +54,36 @@
       <section class="page" id="page-food" data-page="food" aria-label="Food">
         <div class="filter-bar">
           <span>Filters:</span>
-          <button class="chip" type="button" aria-label="Remove Nut Free filter"><span aria-hidden="true">✕</span> Nut Free</button>
+          <div class="filter-chips" id="food-filter-chips"></div>
         </div>
         <h2 class="section-title">Categories</h2>
         <div class="category-grid" id="category-grid"></div>
+      </section>
+
+      <!-- FOOD SEARCH (opened from the search icon on the Food page) -->
+      <section class="page" id="page-food-search" data-page="food-search" aria-label="Search food">
+        <div class="search-row">
+          <label class="search-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+            <input id="food-search-input" type="search" placeholder="Search food" autocomplete="off" aria-label="Search food">
+          </label>
+
+          <div class="filter-menu">
+            <button class="filter-toggle" type="button" id="filter-toggle" aria-expanded="false" aria-controls="filter-dropdown">
+              Filters
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+            <ul class="filter-dropdown" id="filter-dropdown" hidden></ul>
+          </div>
+        </div>
+
+        <div class="results-panel">
+          <h2 class="panel-heading">Applied filters</h2>
+          <div class="filter-chips applied-chips" id="applied-chips"></div>
+
+          <h2 class="panel-heading">Searchable items</h2>
+          <ul class="food-list" id="food-list"></ul>
+        </div>
       </section>
 
       <!-- EVENTS -->

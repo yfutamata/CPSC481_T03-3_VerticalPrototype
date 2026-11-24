@@ -154,6 +154,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-size: 15px;
   border-bottom: 2px solid var(--line);
 }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   background: var(--chip-bg);
   border: 1px solid #555;
@@ -186,6 +187,89 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .category-card .emoji { font-size: 42px; line-height: 1; }
 .category-card:active { background: #f1f1f1; }
+
+/* ===== Food search ===== */
+.search-row { display: flex; gap: 10px; padding: 12px 14px; }
+
+.search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.search-field:focus-within { outline: 3px solid #1a5fd0; outline-offset: 2px; }
+.search-field svg { flex: 0 0 auto; width: 18px; height: 18px; }
+.search-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;            /* 16px stops iPhones zooming in on focus */
+}
+
+.filter-menu { position: relative; flex: 0 0 auto; }
+.filter-toggle {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  font-size: 16px;
+}
+.filter-toggle svg { width: 22px; height: 22px; }
+
+.filter-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  min-width: 170px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .25);
+}
+.filter-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  font-size: 15px;
+  text-align: left;
+}
+.filter-option:hover { background: #eee; }
+.filter-option .check { width: 16px; font-weight: 700; }
+
+.results-panel {
+  margin: 0 14px 18px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.panel-heading { margin: 0; padding: 12px 12px 8px; font-size: 19px; font-weight: 600; }
+.applied-chips { padding: 0 12px 12px; border-bottom: 1px solid #ddd; }
+.muted { font-size: 13px; color: var(--muted); }
+
+.food-list { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 8px; }
+.empty-state { padding: 14px 4px; font-size: 14px; color: var(--muted); }
 
 /* Events */
 .event-list { list-style: none; margin: 0; padding: 0 14px 18px; display: grid; gap: 8px; }
