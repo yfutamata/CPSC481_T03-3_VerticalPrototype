@@ -54,10 +54,23 @@
       <section class="page" id="page-food" data-page="food" aria-label="Food">
         <div class="filter-bar">
           <span>Filters:</span>
+          <div class="filter-menu">
+            <button class="filter-toggle" type="button" id="food-filter-toggle" aria-expanded="false" aria-controls="food-filter-dropdown">
+              Choose
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+            <ul class="filter-dropdown" id="food-filter-dropdown" hidden></ul>
+          </div>
           <div class="filter-chips" id="food-filter-chips"></div>
         </div>
-        <h2 class="section-title">Categories</h2>
-        <div class="category-grid" id="category-grid"></div>
+        <div id="food-categories-view">
+          <h2 class="section-title">Categories</h2>
+          <div class="category-grid" id="category-grid"></div>
+        </div>
+        <div id="food-category-view" hidden>
+          <h2 class="section-title" id="food-category-title"></h2>
+          <ul class="event-list" id="food-category-list"></ul>
+        </div>
       </section>
 
       <!-- FOOD SEARCH (opened from the search icon on the Food page) -->

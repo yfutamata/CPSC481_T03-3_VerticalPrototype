@@ -154,6 +154,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-size: 15px;
   border-bottom: 2px solid var(--line);
 }
+.filter-bar .filter-toggle { height: 32px; font-size: 14px; }
+.filter-bar .filter-toggle svg { width: 18px; height: 18px; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   background: var(--chip-bg);
@@ -1577,8 +1579,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ===== Food vendor page ===== */
 /* Red header with back arrow + title (same look as the other sub-pages, but the bottom nav stays) */
 .app.is-vendor .logo,
-.app.is-vendor .topbar-actions { display: none; }
-.app.is-vendor .topbar {
+.app.is-vendor .topbar-actions,
+.app.is-category .logo,
+.app.is-category .topbar-actions { display: none; }
+.app.is-vendor .topbar,
+.app.is-category .topbar {
   justify-content: flex-start;
   align-items: center;
   gap: 12px;
@@ -1595,7 +1600,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 2px solid var(--line);
   border-radius: 4px;
 }
-.app.is-vendor .topbar-title {
+.app.is-category .back-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.app.is-vendor .topbar-title,
+.app.is-category .topbar-title {
   display: block;
   margin: 0;
   min-width: 0;
@@ -1643,7 +1660,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
 }
 
-.vendor-featured { display: block; width: 100%; height: auto; }
+.featured-prices {
+  padding: 10px 12px;
+  background: #fff;
+  border: 2px solid var(--line);
+}
+.featured-prices h2 { margin: 0 0 8px; font-size: 15px; }
+.featured-prices ul { list-style: none; margin: 0; padding: 0; }
+.featured-prices li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.featured-prices li + li { border-top: 1px solid #ddd; }
+.featured-prices strong { white-space: nowrap; }
 
 .get-directions-btn {
   margin-top: auto;            /* pushes the button to the bottom of the page */

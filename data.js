@@ -62,14 +62,27 @@ const WED15_EVENTS = [
 ];
 
 /* ===== Food search ===== */
-const FOOD_FILTERS = ["Nut Free"];
+const FOOD_FILTERS = ["Nut Free", "Vegetarian", "Vegan", "Gluten Free"];
 
-/* A filter matches when the item's tags include it. Order here = order on screen. */
+/* Sample vendors for the food prototype. Filters match the vendor tags. */
 const FOOD_ITEMS = [
-  { id: "burgers",  name: "Burgers",       emoji: "🍔", tags: ["Main", "Beef", "Quick bite"] },
-  { id: "drinks",   name: "Drinks",        emoji: "🥤", tags: ["Beverages", "Cold", "Refreshment"] },
-  { id: "tunreef",  name: "Tunreef Foods", shortName: "Tunreef", emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"], photos: ["🍟", "🍔", "🥤"], menu: "images/Food_menu.svg", mapPlaceId: "tunreef-foods" },
-  { id: "pizza",    name: "Pizza",         emoji: "🍕", tags: ["Shareable", "Savory", "Crowd favorite"] },
-  { id: "chicken",  name: "Chicken",       emoji: "🍗", tags: ["Protein", "Handheld", "Spicy options"] },
-  { id: "desserts", name: "Desserts",      emoji: "🍰", tags: ["Sweet", "Treat", "Finisher"] },
+  { id: "tunreef",        name: "Tunreef Foods",       shortName: "Tunreef",       category: "fries",    emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"], photos: ["🍟", "🍔", "🥤"], menu: "images/Food_menu.svg", mapPlaceId: "tunreef-foods" },
+  { id: "golden-fries",   name: "Golden Kettle Fries", category: "fries",    emoji: "🍟", tags: ["Sides", "Nut Free", "Vegan"] },
+  { id: "prairie-burger", name: "Prairie Burger Co.",  category: "burgers",  emoji: "🍔", tags: ["Beef", "Quick bite"] },
+  { id: "garden-stack",   name: "Garden Stack",        category: "burgers",  emoji: "🍔", tags: ["Vegetarian", "Vegan", "Gluten Free"] },
+  { id: "stampede-lemonade", name: "Stampede Lemonade", category: "drinks", emoji: "🥤", tags: ["Beverages", "Nut Free", "Vegan", "Gluten Free"] },
+  { id: "prairie-cold-brew", name: "Prairie Cold Brew", category: "drinks", emoji: "🥤", tags: ["Beverages", "Vegetarian", "Gluten Free"] },
+  { id: "pizza-wheel",   name: "Pizza Wheel",          category: "pizza",    emoji: "🍕", tags: ["Shareable", "Nut Free", "Vegetarian"] },
+  { id: "veggie-patch",  name: "Veggie Patch Pizza",   category: "pizza",    emoji: "🍕", tags: ["Vegan", "Vegetarian"] },
+  { id: "rodeo-chicken", name: "Rodeo Chicken Shack",  category: "chicken",  emoji: "🍗", tags: ["Handheld", "Nut Free", "Gluten Free"] },
+  { id: "spicy-bird",    name: "The Spicy Bird",       category: "chicken",  emoji: "🍗", tags: ["Handheld", "Spicy options"] },
+  { id: "sugar-wheel",   name: "Sugar Wheel Sweets",   category: "desserts", emoji: "🍰", tags: ["Sweet", "Vegetarian", "Nut Free"] },
+  { id: "fruit-cups",    name: "Fresh Fruit Cups",     category: "desserts", emoji: "🍰", tags: ["Vegan", "Vegetarian", "Gluten Free"] },
+];
+
+const FEATURED_ITEMS = [
+  { name: "Loaded fries", price: "$9.50" },
+  { name: "Allerton Poutine", price: "$11.00" },
+  { name: "Stampede milkshake", price: "$7.00" },
+  { name: "Tomato Burger", price: "$10.00" },
 ];

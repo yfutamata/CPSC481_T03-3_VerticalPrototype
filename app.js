@@ -41,9 +41,37 @@ function buildNav() {
 
 function buildFood() {
   document.getElementById("category-grid").innerHTML = FOOD_CATEGORIES.map(c => `
-    <button class="category-card" type="button" data-category="${c.id}">
+    <button class="category-card" type="button" data-go="food/category/${c.id}">
       <span class="emoji" aria-hidden="true">${c.emoji}</span>${c.name}
     </button>`).join("");
+  renderFoodPage(null);
+}
+
+function renderFoodPage(category) {
+  const categoriesView = document.getElementById("food-categories-view");
+  const categoryView = document.getElementById("food-category-view");
+  categoriesView.hidden = Boolean(category);
+  categoryView.hidden = !category;
+
+  if (category) {
+    document.getElementById("food-category-title").textContent = `${category.emoji} ${category.name}`;
+    const items = FOOD_ITEMS.filter(item => item.category === category.id && matchesFood(item, false));
+    document.getElementById("food-category-list").innerHTML = items.length
+      ? items.map(item => {
+        const tag = item.photos ? "button" : "article";
+        const action = item.photos ? `type="button" data-go="food/search/${item.id}"` : "";
+        return `
+        <li>
+          <${tag} class="event-card" ${action}>
+            <span class="event-thumb" aria-hidden="true">${item.emoji}</span>
+            <span class="event-text"><strong>${item.name}</strong><span>${item.tags.join(" • ")}</span></span>
+          </${tag}>
+        </li>`;
+      }).join("")
+      : `<li class="empty-state">No places match these filters.</li>`;
+  }
+
+  renderFoodFilters("food-filter-dropdown", "food-filter-chips");
 }
 
 function buildEvents() {
@@ -976,10 +1004,10 @@ function onMapPageShown(mapVendor, sub, mapEventRoute) {
 let foodQuery = "";
 let foodFilters = [];   /* active filters, e.g. ["Nut Free"] */
 
-function matchesFood(item) {
+function matchesFood(item, includeQuery = true) {
   const q = foodQuery.trim().toLowerCase();
   const text = [item.name, ...item.tags].join(" ").toLowerCase();
-  return (!q || text.includes(q)) && foodFilters.every(f => item.tags.includes(f));
+  return (!includeQuery || !q || text.includes(q)) && foodFilters.every(f => item.tags.includes(f));
 }
 
 function toggleFoodFilter(filter) {
@@ -987,36 +1015,59 @@ function toggleFoodFilter(filter) {
     ? foodFilters.filter(f => f !== filter)
     : [...foodFilters, filter];
   renderFoodSearch();
+  renderFoodPage(currentFoodCategory());
 }
 
-function setFilterMenu(open) {
-  document.getElementById("filter-dropdown").hidden = !open;
-  document.getElementById("filter-toggle").setAttribute("aria-expanded", String(open));
-}
-
-function renderFoodSearch() {
-  document.getElementById("applied-chips").innerHTML = foodFilters.length
+function renderFoodFilters(dropdownId, chipsId) {
+  const dropdown = document.getElementById(dropdownId);
+  const chips = document.getElementById(chipsId);
+  chips.innerHTML = foodFilters.length
     ? foodFilters.map(f => `
         <button class="chip" type="button" data-remove-filter="${f}" aria-label="Remove ${f} filter">
           <span aria-hidden="true">✕</span> ${f}
         </button>`).join("")
     : `<span class="muted">None</span>`;
 
-  document.getElementById("filter-dropdown").innerHTML = FOOD_FILTERS.map(f => {
+  dropdown.innerHTML = FOOD_FILTERS.map(f => {
     const on = foodFilters.includes(f);
     return `<li><button class="filter-option" type="button" data-toggle-filter="${f}" aria-pressed="${on}">
       <span class="check" aria-hidden="true">${on ? "✓" : ""}</span>${f}</button></li>`;
   }).join("");
+}
+
+function setFilterMenu(open, menu) {
+  const dropdown = menu.querySelector(".filter-dropdown");
+  dropdown.hidden = !open;
+  menu.querySelector(".filter-toggle").setAttribute("aria-expanded", String(open));
+}
+
+function closeFoodFilterMenus() {
+  document.querySelectorAll(".filter-menu").forEach(menu => setFilterMenu(false, menu));
+}
+
+function currentFoodCategory() {
+  const parts = routeParts();
+  return parts[0] === "food" && parts[1] === "category"
+    ? FOOD_CATEGORIES.find(category => category.id === parts[2]) || null
+    : null;
+}
+
+function renderFoodSearch() {
+  renderFoodFilters("filter-dropdown", "applied-chips");
 
   const items = FOOD_ITEMS.filter(matchesFood);
   document.getElementById("food-list").innerHTML = items.length
-      ? items.map(i => `
+      ? items.map(i => {
+        const tag = i.photos ? "button" : "article";
+        const action = i.photos ? `type="button" data-go="food/search/${i.id}"` : "";
+        return `
         <li>
-          <button class="event-card" type="button" ${i.photos ? `data-go="food/search/${i.id}"` : ""}>
+          <${tag} class="event-card" ${action}>
             <span class="event-thumb" aria-hidden="true">${i.emoji}</span>
             <span class="event-text"><strong>${i.name}</strong><span>${i.tags.join(" • ")}</span></span>
-          </button>
-        </li>`).join("")
+          </${tag}>
+        </li>`;
+      }).join("")
     : `<li class="empty-state">No items match your search.</li>`;
 }
 
@@ -1029,8 +1080,10 @@ function buildVendorPage(v) {
       <button class="grey-btn" type="button" data-action="more-photos">See more Photos</button>
       <button class="grey-btn" type="button" data-go="food/search/${v.id}/menu">Checkout Menu</button>
     </div>
-    <img class="vendor-featured" src="images/Featured_items.svg"
-         alt="Featured items: Loaded fries, Allerton Poutine, Stampede milkshake, Tomato Burger. Prices not yet listed.">
+    <section class="featured-prices" aria-label="Featured items with sample prices">
+      <h2>Featured items · sample prices</h2>
+      <ul>${FEATURED_ITEMS.map(item => `<li><span>${item.name}</span><strong>${item.price}</strong></li>`).join("")}</ul>
+    </section>
     <button class="get-directions-btn" type="button" data-go="map/${v.id}/vendor">Get Directions</button>`;
 }
 
@@ -1067,6 +1120,9 @@ function showPage(id, arg = null, sub = null, item = null) {
   const ev     = (adding && item) ? (WED15_EVENTS.find(e => e.id === item) || null) : null;
   const detail = ev !== null;
   const foodSearch = id === "food" && arg === "search";
+  const foodCategory = id === "food" && arg === "category"
+    ? FOOD_CATEGORIES.find(category => category.id === sub) || null
+    : null;
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
   const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && i.photos) || null) : null;
   const mapEventRoute = (id === "map" && arg === "place" && sub) ? sub : null;
@@ -1078,6 +1134,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   app.classList.toggle("is-adding", adding && !detail);
   app.classList.toggle("is-detail", detail);
   app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu" || mapVendor !== null || mapEventRoute !== null);
+  app.classList.toggle("is-category", foodCategory !== null);
   app.classList.toggle("is-route", mapVendor !== null || mapEventRoute !== null);
 
   /* Where the back arrow goes */
@@ -1101,6 +1158,9 @@ function showPage(id, arg = null, sub = null, item = null) {
   } else if (view === "food-search") {
     back.dataset.go = "food";
     back.setAttribute("aria-label", "Back to food categories");
+  } else if (foodCategory) {
+    back.dataset.go = "food";
+    back.setAttribute("aria-label", "Back to food categories");
   } else if (detail) {
     back.dataset.go = `schedule/${day}/add`;
     back.setAttribute("aria-label", "Back to the event list");
@@ -1113,10 +1173,11 @@ function showPage(id, arg = null, sub = null, item = null) {
   }
 
   document.getElementById("topbar-title").textContent =
-    isSub ? SUBPAGES[id] : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
+    isSub ? SUBPAGES[id] : foodCategory ? foodCategory.name : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
 
   if (view === "schedule") buildCalendar(day);
   if (detail) buildEventDetail(ev);
+  if (view === "food") renderFoodPage(foodCategory);
   if (view === "food-search") renderFoodSearch();
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
@@ -1126,7 +1187,7 @@ function showPage(id, arg = null, sub = null, item = null) {
     if (a.dataset.nav === id) a.setAttribute("aria-current", "page");   /* Schedule stays highlighted */
     else a.removeAttribute("aria-current");
   });
-  document.getElementById("topbar-actions").innerHTML = TOPBAR[view] ? TOPBAR[view]() : "";
+  document.getElementById("topbar-actions").innerHTML = !foodCategory && TOPBAR[view] ? TOPBAR[view]() : "";
   document.querySelector(`.page[data-page="${view}"]`).scrollTop = 0;
 
   if (view === "map") {
@@ -1137,7 +1198,7 @@ function showPage(id, arg = null, sub = null, item = null) {
 
 function renderRoute() {
   closeModals();
-  setFilterMenu(false);
+  closeFoodFilterMenus();
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
@@ -1145,14 +1206,17 @@ document.addEventListener("click", e => {
   const go = e.target.closest("[data-go]");
   if (go) { location.hash = "#/" + go.dataset.go; return; }
 
-  if (e.target.closest("#filter-toggle")) {
-    setFilterMenu(document.getElementById("filter-dropdown").hidden);
+  const filterToggle = e.target.closest(".filter-toggle");
+  if (filterToggle) {
+    const menu = filterToggle.closest(".filter-menu");
+    setFilterMenu(menu.querySelector(".filter-dropdown").hidden, menu);
     return;
   }
   const filterOption = e.target.closest("[data-toggle-filter]");
   if (filterOption) {
+    const menu = filterOption.closest(".filter-menu");
     toggleFoodFilter(filterOption.dataset.toggleFilter);
-    setFilterMenu(false);
+    setFilterMenu(false, menu);
     return;
   }
   const removeChip = e.target.closest("[data-remove-filter]");
@@ -1160,7 +1224,7 @@ document.addEventListener("click", e => {
     toggleFoodFilter(removeChip.dataset.removeFilter);
     return;
   }
-  if (!e.target.closest(".filter-menu")) setFilterMenu(false);   /* a click elsewhere closes the dropdown */
+  if (!e.target.closest(".filter-menu")) closeFoodFilterMenus();
 
   const dayBtn = e.target.closest(".day-btn");
   if (dayBtn && DAY_VIEW_DAYS.includes(dayBtn.dataset.day)) {
@@ -1463,7 +1527,7 @@ document.addEventListener("change", e => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeModals(); setFilterMenu(false); closeMapOverlays(); }
+  if (e.key === "Escape") { closeModals(); closeFoodFilterMenus(); closeMapOverlays(); }
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */
