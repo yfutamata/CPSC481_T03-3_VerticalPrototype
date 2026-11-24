@@ -122,11 +122,79 @@
 
       <!-- MAP -->
       <section class="page page-map" id="page-map" data-page="map" aria-label="Map">
-        <div class="map-view" id="map-view" role="img" aria-label="Map of the Stampede grounds with a walking route"></div>
-        <button class="nav-banner" type="button">
-          <span>2 min / 100 m walk</span>
-          <strong>Start navigation?</strong>
-        </button>
+        <div class="map-view" id="map-view" aria-label="Interactive map of Calgary Stampede Park"></div>
+
+        <!-- Top map search & Hide/Show Icons controls (modeled on calgarystampede.com/map) -->
+        <div class="map-top-controls" id="map-top-controls">
+          <div class="map-search-wrap" id="map-search-wrap">
+            <button class="map-button map-search-trigger" type="button" id="map-search-trigger" aria-expanded="false" aria-controls="map-search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+              <span>Search</span>
+            </button>
+            <div class="map-search-box" id="map-search-box" hidden>
+              <label class="map-search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+                <input id="map-search-input" type="search" placeholder="Search venues, events, food…" autocomplete="off" aria-label="Search venues, events, and amenities">
+                <button class="map-search-clear" type="button" id="map-search-clear" aria-label="Close search">✕</button>
+              </label>
+              <ul class="map-search-results" id="map-search-results" role="listbox" aria-label="Map search results"></ul>
+            </div>
+          </div>
+
+          <div class="map-actions">
+            <button class="map-button" type="button" id="map-toggle-icons" aria-pressed="true">Hide Icons</button>
+          </div>
+        </div>
+
+        <!-- Zoom & Scale controls (Google Maps style from calgarystampede.com/map) -->
+        <div class="map-scale" id="map-scale" aria-hidden="true">
+          <span class="map-scale-label" id="map-scale-label">200 m</span>
+          <span class="map-scale-bar" id="map-scale-bar"></span>
+        </div>
+
+        <div class="map-zoom-controls" aria-label="Map zoom controls">
+          <button class="map-zoom-btn" type="button" id="map-zoom-in" aria-label="Zoom in">+</button>
+          <button class="map-zoom-btn" type="button" id="map-zoom-out" aria-label="Zoom out">−</button>
+          <button class="map-zoom-btn map-recenter-btn" type="button" id="map-recenter" aria-label="Reset map view" title="Recenter Stampede Park">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+        </div>
+
+        <!-- Backdrop overlay for open popup or mobile filter drawer -->
+        <div class="map-overlay" id="map-overlay" hidden></div>
+
+        <!-- Pin Event & Venue Popup Modal (modeled on calgarystampede.com/map .map-modal) -->
+        <div class="map-modal" id="map-modal" role="dialog" aria-modal="true" aria-labelledby="map-modal-title" hidden></div>
+
+        <!-- Collapsible Filters Drawer (Amenities / Categories / Venues + Select All / Clear All) -->
+        <div class="map-filter" id="map-filter">
+          <div class="open-filters" id="open-filters">
+            <button class="open-filters__back" type="button" id="filter-back-btn" aria-label="Back to filter sections" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="open-filters__trigger" type="button" id="open-filters-btn" aria-controls="filters-panel" aria-expanded="false">
+              <span class="open-filters__heading">Filters</span>
+              <span class="open-filters__badge" id="filter-count-badge">Venue</span>
+              <span class="open-filters__chevron" id="open-filters-chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+              </span>
+            </button>
+            <button class="open-filters__clear" type="button" id="filter-quick-clear" hidden>Reset</button>
+            <button class="open-filters__times" type="button" id="close-filters-btn" aria-label="Close filters" hidden>✕</button>
+          </div>
+          <div class="filters-panel" id="filters-panel" aria-hidden="true">
+            <div class="scroll-container" id="filter-sections"></div>
+          </div>
+        </div>
+
+        <!-- Walking directions banner -->
+        <div class="nav-banner" id="nav-banner" hidden>
+          <button class="nav-banner-main" type="button" id="nav-banner-toggle">
+            <span id="nav-banner-distance">2 min / 100 m walk</span>
+            <strong id="nav-banner-cta">Start navigation?</strong>
+          </button>
+          <button class="nav-banner-close" type="button" id="nav-banner-close" aria-label="Clear route">✕</button>
+        </div>
       </section>
 
       <!-- EMPLOYEE LOGIN -->
@@ -189,6 +257,7 @@
   </div>
 
   <script src="data.js"></script>
+  <script src="map-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

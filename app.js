@@ -114,9 +114,15 @@ function addToSchedule(ev) {
 }
 
 function commitAdd(ev, toRemove) {
+  const stayOnMap = currentPage() === "map";
   schedule = schedule.filter(id => !toRemove.some(o => o.id === id));
   schedule.push(ev.id);
   saveSchedule();
+  if (stayOnMap) {
+    const place = placeById(mapState.selectedPinId);
+    if (place) renderPinModal(place, false);
+    return;
+  }
   location.hash = `#/schedule/${ev.day}`;
 }
 
@@ -211,30 +217,759 @@ function buildCalendar(selectedDay = null) {
   document.getElementById("calendar").innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
-/* The map image, plus a "route" group (cone, dotted route, blue dot, pin) that is only
-   visible on the /map/tunreef/vendor and /map/tunreef/menu pages.
-   Coordinate space is 293 x 523 (the size of the map area in Figma). */
+/* ===== Interactive Calgary Stampede Park Map (modeled on calgarystampede.com/map) ===== */
+const MAP_SAVED_EVENTS_KEY = "stampede-saved-map-events";
+const STAGE_H = 1000;
+const STAGE_W = STAGE_H * MAP_DATA.bounds.aspectRatio;
+
+/* Major Stampede landmarks, stations, and entry gates kept visible during active navigation */
+const MAJOR_NAV_ICON_IDS = new Set([
+  "gmc-stadium",
+  "bmo-centre",
+  "scotiabank-saddledome",
+  "the-big-four-roadhouse",
+  "nashville-north",
+  "coca-cola-stage",
+  "nutrien-western-event-centre",
+  "agriculture-building-in-the-agriculture-zone-presented-by-brandt",
+  "elbow-river-camp-presented-by-enbridge",
+  "dog-bowl-arena-in-community-park-south",
+  "sam-centre",
+  "cowboys-casino",
+  "midway-rides-games",
+  "victoria-park-station",
+  "erlton-station",
+  "victoria-park-entry",
+  "stampede-trail-entry",
+  "macdonald-ave-entry",
+  "erlton-entry",
+]);
+
+const PIN_ICONS = {
+  venue:           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>',
+  stage:           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  rodeo:           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  attraction:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>',
+  entertainment:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>',
+  food:            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+  "new-food":      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z"/><path d="M5 19l1-2.5L8.5 15.5 6 14.5 5 12l-1 2.5-2.5 1 2.5 1L5 19z"/></svg>',
+  shopping:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+  lottery:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>',
+  transit:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M12 3v8M8 19l-2 3M16 19l2 3"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>',
+  gate:            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M9 21v-8h6v8"/></svg>',
+  parking:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19V5h5a4 4 0 0 1 0 8H8"/></svg>',
+  washroom:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="2"/><path d="M7 10h4v5l-1 6h-2l-1-6v-5z"/><circle cx="16" cy="5" r="2"/><path d="M14 10h4l1 6h-2v5h-2v-5h-2l1-6z"/></svg>',
+  "first-aid":     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  atm:             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  "guest-services":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+  "rest-area":     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16v3H4zM6 16v4M18 16v4M7 13V9h10v4"/></svg>',
+  lockers:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  "mothers-room":  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  "lost-kids":     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M6 21v-3a6 6 0 0 1 12 0v3"/></svg>',
+  "lost-found":    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  security:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  smoking:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h13v3H3zM18 16h3v3h-3zM18 12c0-2-2-2-2-4M21 12c0-2.5-2-2.5-2-5"/></svg>',
+};
+
+function loadSavedMapEvents() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MAP_SAVED_EVENTS_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+const mapState = {
+  initialized: false,
+  tx: 0,
+  ty: 0,
+  scale: 1,
+  minScale: 0.72,
+  maxScale: 4.2,
+  iconsVisible: true,
+  filtersOpen: false,
+  activeSection: "",
+  checkedBoxes: [{ collection: "Amenities", category: "Venue" }],
+  selectedPinId: null,
+  detailsExpanded: false,
+  routeTargetId: null,
+  navActive: false,
+  savedMapEvents: loadSavedMapEvents(),
+  pointers: new Map(),
+  dragStart: null,
+  pinchStart: null,
+  suppressNextClick: false,
+};
+
+function saveMapEvents() {
+  try { localStorage.setItem(MAP_SAVED_EVENTS_KEY, JSON.stringify(mapState.savedMapEvents)); } catch {}
+}
+
+function mapViewportSize() {
+  const el = document.getElementById("map-view");
+  const rect = el ? el.getBoundingClientRect() : null;
+  return {
+    w: rect && rect.width > 0 ? rect.width : 386,
+    h: rect && rect.height > 0 ? rect.height : 732,
+  };
+}
+
+function updateScaleBounds() {
+  const { w, h } = mapViewportSize();
+  mapState.minScale = Math.max(w / STAGE_W, h / STAGE_H);
+  mapState.maxScale = mapState.minScale * 5.2;
+}
+
+function clampMapTransform(tx, ty, scale) {
+  const { w, h } = mapViewportSize();
+  const s = Math.max(mapState.minScale, Math.min(mapState.maxScale, scale));
+  const minTx = Math.min(0, w - STAGE_W * s);
+  const minTy = Math.min(0, h - STAGE_H * s);
+  return {
+    scale: s,
+    tx: Math.max(minTx, Math.min(0, tx)),
+    ty: Math.max(minTy, Math.min(0, ty)),
+  };
+}
+
+function applyMapTransform(animate = false) {
+  const stage = document.getElementById("map-stage");
+  if (!stage) return;
+  const clamped = clampMapTransform(mapState.tx, mapState.ty, mapState.scale);
+  mapState.tx = clamped.tx;
+  mapState.ty = clamped.ty;
+  mapState.scale = clamped.scale;
+
+  stage.style.transition = animate ? "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+  stage.style.transform = `translate3d(${mapState.tx}px, ${mapState.ty}px, 0) scale(${mapState.scale})`;
+  stage.style.setProperty("--map-scale", String(mapState.scale));
+  updateMapScaleBar();
+}
+
+function updateMapScaleBar() {
+  const label = document.getElementById("map-scale-label");
+  const bar = document.getElementById("map-scale-bar");
+  if (!label || !bar) return;
+  const { bounds } = MAP_DATA;
+  const midLatRad = ((bounds.north + bounds.south) / 2) * (Math.PI / 180);
+  const totalMetersW = (bounds.east - bounds.west) * 111320 * Math.cos(midLatRad);
+  const metersPerScreenPx = totalMetersW / (STAGE_W * mapState.scale);
+  const candidates = [25, 50, 100, 200, 250, 500, 1000];
+  let chosen = 200;
+  for (const m of candidates) {
+    const px = m / metersPerScreenPx;
+    if (px >= 36 && px <= 92) { chosen = m; break; }
+  }
+  const pxW = Math.max(30, Math.min(96, Math.round(chosen / metersPerScreenPx)));
+  label.textContent = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} m`;
+  bar.style.width = `${pxW}px`;
+}
+
+function centerMapOn(xPct, yPct, targetScale = null, animate = false) {
+  updateScaleBounds();
+  const { w, h } = mapViewportSize();
+  const s = targetScale !== null
+    ? Math.max(mapState.minScale, Math.min(mapState.maxScale, targetScale))
+    : mapState.scale;
+  const px = (xPct / 100) * STAGE_W * s;
+  const py = (yPct / 100) * STAGE_H * s;
+  mapState.scale = s;
+  mapState.tx = w / 2 - px;
+  mapState.ty = (h - 56) / 2 - py;
+  applyMapTransform(animate);
+}
+
+function resetMapView(animate = true) {
+  updateScaleBounds();
+  const defaultScale = mapState.minScale * 1.48;
+  centerMapOn(MAP_DATA.defaultCenter.x, MAP_DATA.defaultCenter.y, defaultScale, animate);
+}
+
+function zoomAtScreenPoint(factor, screenX, screenY, animate = true) {
+  updateScaleBounds();
+  const newScale = Math.max(mapState.minScale, Math.min(mapState.maxScale, mapState.scale * factor));
+  const ratio = newScale / mapState.scale;
+  mapState.tx = screenX - (screenX - mapState.tx) * ratio;
+  mapState.ty = screenY - (screenY - mapState.ty) * ratio;
+  mapState.scale = newScale;
+  applyMapTransform(animate);
+}
+
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = deg => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function placeById(id) {
+  return MAP_DATA.places.find(p => p.id === id) || null;
+}
+
+function getFilteredPlaces() {
+  if (mapState.navActive && mapState.routeTargetId) {
+    return MAP_DATA.places.filter(
+      p => p.id === mapState.routeTargetId || MAJOR_NAV_ICON_IDS.has(p.id)
+    );
+  }
+  const boxes = mapState.checkedBoxes;
+  let list;
+  if (boxes.length === 0) {
+    list = [...MAP_DATA.places];
+  } else {
+    const matched = new Map();
+    for (const p of MAP_DATA.places) {
+      const hitVenue = boxes.some(b => b.collection === "Venues" && b.category === p.title);
+      const hitCat   = boxes.some(b => b.collection === "Categories" && p.categories.includes(b.category));
+      const hitType  = boxes.some(b => b.collection === "Amenities" && p.placeTypes.includes(b.category));
+      if (hitVenue || hitCat || hitType) matched.set(p.id, p);
+    }
+    list = [...matched.values()];
+  }
+  if (mapState.routeTargetId) {
+    const target = placeById(mapState.routeTargetId);
+    if (target && !list.some(p => p.id === target.id)) list.push(target);
+  }
+  return list;
+}
+
+/* Spread overlapping pins neatly in a small ring so every pin stays individually clickable */
+function spreadOverlappingPins(places) {
+  const buckets = new Map();
+  for (const p of places) {
+    const key = `${Math.round(p.x * 1.6)},${Math.round(p.y * 1.6)}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(p);
+  }
+  const laidOut = [];
+  for (const group of buckets.values()) {
+    if (group.length === 1) {
+      laidOut.push({ place: group[0], dx: 0, dy: 0 });
+    } else {
+      const r = group.length > 4 ? 1.35 : 1.05;
+      group.forEach((p, idx) => {
+        const angle = (idx / group.length) * Math.PI * 2 - Math.PI / 2;
+        laidOut.push({
+          place: p,
+          dx: Math.cos(angle) * r,
+          dy: Math.sin(angle) * r * MAP_DATA.bounds.aspectRatio,
+        });
+      });
+    }
+  }
+  return laidOut;
+}
+
+function renderMapMarkers() {
+  const layer = document.getElementById("map-markers-layer");
+  if (!layer) return;
+  const toggleBtn = document.getElementById("map-toggle-icons");
+  if (toggleBtn) {
+    toggleBtn.textContent = mapState.iconsVisible ? "Hide Icons" : "Show Icons";
+    toggleBtn.setAttribute("aria-pressed", String(mapState.iconsVisible));
+  }
+  if (!mapState.iconsVisible) {
+    layer.innerHTML = "";
+    return;
+  }
+
+  const visible = spreadOverlappingPins(getFilteredPlaces());
+  layer.innerHTML = visible.map(({ place, dx, dy }) => {
+    const selected = mapState.selectedPinId === place.id;
+    const isNavTarget = mapState.navActive && mapState.routeTargetId === place.id;
+    const iconSvg = PIN_ICONS[place.pinKind] || PIN_ICONS.venue;
+    const safeTitle = place.title.replace(/"/g, "&quot;");
+    const x = Math.max(2, Math.min(98, place.x + dx));
+    const y = Math.max(2, Math.min(98, place.y + dy));
+    return `
+      <div class="map-marker-wrap${selected ? " is-selected" : ""}${isNavTarget ? " is-nav-target" : ""}" style="left:${x}%;top:${y}%">
+        <div class="marker-overlay" aria-hidden="true">${place.title}</div>
+        <button class="map-marker map-marker--${place.pinKind}" type="button" data-pin-id="${place.id}" aria-label="${safeTitle}">
+          ${iconSvg}
+        </button>
+      </div>`;
+  }).join("");
+}
+
+function renderMapRoute() {
+  const svg = document.getElementById("map-route-svg");
+  const banner = document.getElementById("nav-banner");
+  const pageMap = document.getElementById("page-map");
+  if (!svg || !banner || !pageMap) return;
+
+  const target = mapState.routeTargetId ? placeById(mapState.routeTargetId) : null;
+  if (!target) {
+    svg.innerHTML = "";
+    banner.hidden = true;
+    pageMap.classList.remove("has-route");
+    return;
+  }
+
+  const start = MAP_DATA.userStart;
+  const sx = (start.x / 100) * STAGE_W;
+  const sy = (start.y / 100) * STAGE_H;
+  const tx = (target.x / 100) * STAGE_W;
+  const ty = (target.y / 100) * STAGE_H;
+  const cx = (sx + tx) / 2 + (ty - sy) * 0.14;
+  const cy = (sy + ty) / 2 - (tx - sx) * 0.12;
+
+  const distM = Math.max(50, Math.round(haversineMeters(start.lat, start.lng, target.lat, target.lng) * 1.18 / 10) * 10);
+  const mins = Math.max(1, Math.round(distM / 78));
+
+  svg.innerHTML = `
+    <path d="M ${sx} ${sy} L ${sx} ${sy - 26} A 26 26 0 0 1 ${sx + 26} ${sy} Z" fill="#8db8ee" fill-opacity="0.72"/>
+    <path d="M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-opacity="0.9"/>
+    <path d="M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}" fill="none" stroke="#1f46f0" stroke-width="4" stroke-dasharray="1 10" stroke-linecap="round"/>
+    <circle cx="${sx}" cy="${sy}" r="6.5" fill="#1f46f0" stroke="#ffffff" stroke-width="2.2"/>
+    <circle cx="${tx}" cy="${ty}" r="14" fill="#d52b1e" fill-opacity="0.24"/>`;
+
+  document.getElementById("nav-banner-distance").textContent = `${mins} min / ${distM} m walk to ${target.title}`;
+  document.getElementById("nav-banner-cta").textContent = mapState.navActive
+    ? "Walking route active — Tap to pause"
+    : "Start navigation?";
+  banner.hidden = false;
+  pageMap.classList.add("has-route");
+}
+
+function updateMapOverlay() {
+  const overlay = document.getElementById("map-overlay");
+  const modalOpen = !document.getElementById("map-modal").hidden;
+  if (overlay) overlay.hidden = !(modalOpen || mapState.filtersOpen);
+}
+
+function renderFilterDrawer() {
+  const drawer = document.getElementById("map-filter");
+  const panel = document.getElementById("filters-panel");
+  const backBtn = document.getElementById("filter-back-btn");
+  const closeBtn = document.getElementById("close-filters-btn");
+  const quickClear = document.getElementById("filter-quick-clear");
+  const badge = document.getElementById("filter-count-badge");
+  const openBtn = document.getElementById("open-filters-btn");
+  const container = document.getElementById("filter-sections");
+  if (!drawer || !container) return;
+
+  drawer.classList.toggle("open", mapState.filtersOpen);
+  panel.setAttribute("aria-hidden", String(!mapState.filtersOpen));
+  openBtn.setAttribute("aria-expanded", String(mapState.filtersOpen));
+  backBtn.hidden = !(mapState.filtersOpen && mapState.activeSection !== "");
+  closeBtn.hidden = !mapState.filtersOpen;
+
+  const totalChecked = mapState.checkedBoxes.length;
+  const visibleCount = getFilteredPlaces().length;
+  badge.textContent = totalChecked === 0
+    ? `All (${visibleCount})`
+    : totalChecked === 1
+      ? `${mapState.checkedBoxes[0].category} (${visibleCount})`
+      : `${totalChecked} active (${visibleCount})`;
+
+  const isDefault = totalChecked === 1 && mapState.checkedBoxes[0].collection === "Amenities" && mapState.checkedBoxes[0].category === "Venue";
+  quickClear.hidden = isDefault;
+
+  container.innerHTML = MAP_DATA.filterGroups.map(group => {
+    const isActive = mapState.activeSection === group.type;
+    const hideOther = mapState.activeSection !== "" && !isActive;
+    const countInGroup = mapState.checkedBoxes.filter(b => b.collection === group.type).length;
+    const isVenueSection = group.type === "Venues";
+
+    const itemsHtml = group.values.map((val, idx) => {
+      const checked = mapState.checkedBoxes.some(b => b.collection === group.type && b.category === val);
+      const inputId = `cs-filter-${group.type}-${idx}`;
+      const jumpBtn = isVenueSection
+        ? `<button class="filter-venue-jump" type="button" data-jump-venue="${val.replace(/"/g, "&quot;")}">Events</button>`
+        : "";
+      return `
+        <div class="filter-pill-wrap${isVenueSection ? " is-venue-row" : ""}">
+          <input class="filter-checkbox-input" id="${inputId}" type="checkbox" ${checked ? "checked" : ""} data-filter-group="${group.type}" data-filter-value="${val.replace(/"/g, "&quot;")}">
+          <label class="filter-checkbox-label" for="${inputId}">
+            <span>${val}</span>
+            <span class="filter-check-mark" aria-hidden="true">✓</span>
+          </label>
+          ${jumpBtn}
+        </div>`;
+    }).join("");
+
+    return `
+      <div class="filter-section${hideOther ? " is-hidden" : ""}">
+        <button class="filter-heading" type="button" data-filter-section="${group.type}" aria-expanded="${isActive}">
+          <span class="filter-heading-title">${group.type}</span>
+          <span class="filter-heading-right">
+            <span class="filter-section-count${countInGroup ? " has-active" : ""}">${countInGroup}/${group.values.length}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="${isActive ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"}"/>
+            </svg>
+          </span>
+        </button>
+        <div class="filter-checkboxes${isActive ? " open" : ""}">${itemsHtml}</div>
+        <div class="filter-options${isActive ? " open" : ""}">
+          <button class="filter-options__option" type="button" data-select-all="${group.type}">Select All</button>
+          <button class="filter-options__option secondary" type="button" data-clear-all="${group.type}">Clear All</button>
+        </div>
+      </div>`;
+  }).join("");
+  updateMapOverlay();
+}
+
+function findNearestAmenity(origin, placeType) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const p of MAP_DATA.places) {
+    if (p.id === origin.id || !p.placeTypes.includes(placeType)) continue;
+    const d = haversineMeters(origin.lat, origin.lng, p.lat, p.lng);
+    if (d < bestDist) { bestDist = d; best = p; }
+  }
+  return best ? { place: best, meters: Math.max(20, Math.round(bestDist / 10) * 10) } : null;
+}
+
+function renderPinModal(place, highlightEvents = false) {
+  const modal = document.getElementById("map-modal");
+  if (!modal || !place) return;
+
+  const tags = [...new Set([...place.placeTypes, ...place.categories])].slice(0, 4);
+  const iconSvg = PIN_ICONS[place.pinKind] || PIN_ICONS.venue;
+  const imgTag = place.image
+    ? `<img src="${place.image}" alt="${place.title.replace(/"/g, "&quot;")}" onerror="this.remove()">`
+    : "";
+
+  const hoursHtml = (place.hours && place.hours.length)
+    ? `<div class="map-modal__hours">${place.hours.map(h =>
+        `<div class="map-modal__date"><span>${h.day}</span><span>${h.hours}</span></div>`).join("")}</div>`
+    : "";
+
+  const eventsHtml = (place.events && place.events.length)
+    ? `
+      <div class="map-modal__events-head" id="map-modal-events-anchor">
+        <h3>Events Located Here</h3>
+        <span class="map-modal__events-count">${place.events.length} event${place.events.length === 1 ? "" : "s"}</span>
+      </div>
+      <div class="map-modal__events">
+        ${place.events.map(ev => {
+          const isSaved = ev.scheduleEventId
+            ? schedule.includes(ev.scheduleEventId)
+            : mapState.savedMapEvents.includes(ev.id);
+          return `
+            <div class="map-event-card${highlightEvents ? " is-highlighted" : ""}">
+              <div class="map-event-top">
+                <strong>${ev.title}</strong>
+                <button class="map-event-save-btn${isSaved ? " is-saved" : ""}" type="button"
+                  data-save-map-event="${ev.id}"
+                  ${ev.scheduleEventId ? `data-schedule-id="${ev.scheduleEventId}"` : ""}>
+                  ${isSaved ? "✓ Scheduled" : "+ Schedule"}
+                </button>
+              </div>
+              <div class="map-event-time">${ev.time}</div>
+              <div class="map-event-meta">${ev.category} • ${ev.fee}</div>
+              <p class="map-event-desc">${ev.description}</p>
+            </div>`;
+        }).join("")}
+      </div>`
+    : "";
+
+  const nearWashroom = findNearestAmenity(place, "Washrooms");
+  const nearFirstAid = findNearestAmenity(place, "First Aid");
+  const nearbyLinks = [
+    nearWashroom ? `<button class="chip" type="button" data-jump-pin="${nearWashroom.place.id}">Washroom (${nearWashroom.meters} m)</button>` : "",
+    nearFirstAid ? `<button class="chip" type="button" data-jump-pin="${nearFirstAid.place.id}">First Aid (${nearFirstAid.meters} m)</button>` : "",
+  ].filter(Boolean).join("");
+
+  const scheduleBtnLabel = place.events && place.events.length ? "View Event Schedule" : "Nearby Main Events";
+  const vendorId = place.details && place.details.vendorId ? place.details.vendorId : null;
+  const primaryCta = vendorId
+    ? `<button class="cta" type="button" data-go="food/search/${vendorId}/menu">Checkout Menu</button>`
+    : `<button class="cta" type="button" id="map-modal-schedule-cta">${scheduleBtnLabel}</button>`;
+
+  modal.innerHTML = `
+    <div class="map-modal__image">
+      <div class="map-modal__hero-fallback" aria-hidden="true">${iconSvg}</div>
+      ${imgTag}
+      <button class="close-btn" type="button" id="map-modal-close" aria-label="Close popup">✕</button>
+      <div class="map-modal__hero-scrim">
+        ${tags.map((t, i) => `<span class="map-modal__badge${i > 0 ? " neutral" : ""}">${t}</span>`).join("")}
+      </div>
+    </div>
+    <div class="map-modal__content" id="map-modal-scroll">
+      <h2 class="map-modal__title" id="map-modal-title">${place.title}</h2>
+      <p class="map-modal__description">${place.description}</p>
+      ${hoursHtml}
+      ${eventsHtml}
+      <div class="map-modal__details" id="map-modal-details" ${mapState.detailsExpanded ? "" : "hidden"}>
+        <p><strong>Highlights:</strong> ${place.details.highlights}</p>
+        <p><strong>Nearest Entry:</strong> ${place.details.entryGate}</p>
+        <p><strong>Accessibility:</strong> ${place.details.accessibility}</p>
+        ${nearbyLinks ? `<div class="filter-chips">${nearbyLinks}</div>` : ""}
+      </div>
+    </div>
+    <div class="map-links">
+      <div class="map-links-row">
+        ${primaryCta}
+        <button class="cta cta-directions" type="button" id="map-modal-directions-cta">Get Directions</button>
+      </div>
+      <button class="cta--secondary" type="button" id="map-modal-details-cta">
+        ${mapState.detailsExpanded ? "Hide Venue Details" : "See Venue Details"} ›
+      </button>
+    </div>`;
+
+  modal.hidden = false;
+  updateMapOverlay();
+  if (highlightEvents) {
+    const anchor = document.getElementById("map-modal-events-anchor");
+    if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function focusOnPin(place, openPopup = true, highlightEvents = false) {
+  if (!place) return;
+  mapState.selectedPinId = place.id;
+  mapState.detailsExpanded = false;
+  if (mapState.filtersOpen) {
+    mapState.filtersOpen = false;
+    mapState.activeSection = "";
+    renderFilterDrawer();
+  }
+  const targetScale = Math.max(mapState.scale, mapState.minScale * 1.9);
+  centerMapOn(place.x, place.y, targetScale, true);
+  renderMapMarkers();
+  if (openPopup) {
+    renderPinModal(place, highlightEvents);
+    document.getElementById("map-modal-close")?.focus();
+  }
+}
+
+function closeMapOverlays() {
+  const modal = document.getElementById("map-modal");
+  if (modal) modal.hidden = true;
+  mapState.selectedPinId = null;
+  mapState.filtersOpen = false;
+  mapState.activeSection = "";
+  const searchBox = document.getElementById("map-search-box");
+  const searchTrigger = document.getElementById("map-search-trigger");
+  if (searchBox && !searchBox.hidden) {
+    searchBox.hidden = true;
+    searchTrigger.hidden = false;
+    searchTrigger.setAttribute("aria-expanded", "false");
+  }
+  renderMapMarkers();
+  renderFilterDrawer();
+  updateMapOverlay();
+}
+
+function ensurePlaceVisible(place) {
+  const visible = getFilteredPlaces();
+  if (visible.some(p => p.id === place.id)) return;
+  if (place.placeTypes.length > 0) {
+    mapState.checkedBoxes.push({ collection: "Amenities", category: place.placeTypes[0] });
+  } else if (place.categories.length > 0) {
+    mapState.checkedBoxes.push({ collection: "Categories", category: place.categories[0] });
+  } else {
+    mapState.checkedBoxes = [];
+  }
+  mapState.iconsVisible = true;
+  renderFilterDrawer();
+}
+
+function renderMapSearchResults(query) {
+  const list = document.getElementById("map-search-results");
+  if (!list) return;
+  const q = query.trim().toLowerCase();
+  const pool = MAP_DATA.places;
+  const matches = q
+    ? pool.filter(p => {
+        const eventText = (p.events || []).map(e => `${e.title} ${e.category}`).join(" ");
+        const hay = `${p.title} ${p.placeTypes.join(" ")} ${p.categories.join(" ")} ${p.description} ${eventText}`.toLowerCase();
+        return hay.includes(q);
+      })
+    : pool.filter(p => p.events && p.events.length > 0);
+
+  const shown = matches.slice(0, 12);
+  list.hidden = false;
+  list.innerHTML = shown.length
+    ? shown.map(p => {
+        const sub = p.events && p.events.length
+          ? `${p.events[0].title}${p.events.length > 1 ? ` + ${p.events.length - 1} more` : ""}`
+          : (p.placeTypes[0] || p.categories[0] || "Stampede Park");
+        return `
+          <li>
+            <button class="map-search-result-btn" type="button" data-search-pin="${p.id}">
+              <strong>${p.title}</strong>
+              <span>${sub}</span>
+            </button>
+          </li>`;
+      }).join("")
+    : `<li class="empty-state">No venues or events match "${query}".</li>`;
+}
+
+function bindMapEvents() {
+  const mapView = document.getElementById("map-view");
+  if (!mapView || mapState.initialized) return;
+  mapState.initialized = true;
+
+  /* Pan & pinch via PointerEvents */
+  mapView.addEventListener("pointerdown", e => {
+    mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (mapState.pointers.size === 1) {
+      mapState.dragStart = {
+        x: e.clientX, y: e.clientY,
+        tx: mapState.tx, ty: mapState.ty,
+        moved: false,
+        captured: false,
+      };
+      mapState.pinchStart = null;
+    } else if (mapState.pointers.size === 2) {
+      const pts = [...mapState.pointers.values()];
+      const rect = mapView.getBoundingClientRect();
+      mapState.pinchStart = {
+        dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+        scale: mapState.scale,
+        tx: mapState.tx,
+        ty: mapState.ty,
+        midX: (pts[0].x + pts[1].x) / 2 - rect.left,
+        midY: (pts[0].y + pts[1].y) / 2 - rect.top,
+      };
+      mapState.dragStart = null;
+    }
+  });
+
+  mapView.addEventListener("pointermove", e => {
+    if (!mapState.pointers.has(e.pointerId)) return;
+    mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (mapState.pointers.size === 2 && mapState.pinchStart) {
+      const pts = [...mapState.pointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (mapState.pinchStart.dist > 10) {
+        mapState.suppressNextClick = true;
+        const targetScale = Math.max(mapState.minScale, Math.min(mapState.maxScale, mapState.pinchStart.scale * (dist / mapState.pinchStart.dist)));
+        const ratio = targetScale / mapState.pinchStart.scale;
+        const rect = mapView.getBoundingClientRect();
+        const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        mapState.scale = targetScale;
+        mapState.tx = curMidX - (mapState.pinchStart.midX - mapState.pinchStart.tx) * ratio;
+        mapState.ty = curMidY - (mapState.pinchStart.midY - mapState.pinchStart.ty) * ratio;
+        applyMapTransform(false);
+      }
+      return;
+    }
+
+    if (mapState.dragStart) {
+      const dx = e.clientX - mapState.dragStart.x;
+      const dy = e.clientY - mapState.dragStart.y;
+      if (!mapState.dragStart.moved && Math.hypot(dx, dy) > 5) {
+        mapState.dragStart.moved = true;
+        mapState.suppressNextClick = true;
+        mapView.classList.add("is-dragging");
+        if (!mapState.dragStart.captured) {
+          try { mapView.setPointerCapture(e.pointerId); } catch {}
+          mapState.dragStart.captured = true;
+        }
+        if (mapState.filtersOpen) {
+          mapState.filtersOpen = false;
+          mapState.activeSection = "";
+          renderFilterDrawer();
+        }
+      }
+      if (mapState.dragStart.moved) {
+        mapState.tx = mapState.dragStart.tx + dx;
+        mapState.ty = mapState.dragStart.ty + dy;
+        applyMapTransform(false);
+      }
+    }
+  });
+
+  const endPointer = e => {
+    mapState.pointers.delete(e.pointerId);
+    if (mapState.pointers.size < 2) mapState.pinchStart = null;
+    if (mapState.pointers.size === 0) {
+      mapState.dragStart = null;
+      mapView.classList.remove("is-dragging");
+      setTimeout(() => { mapState.suppressNextClick = false; }, 60);
+    }
+  };
+  mapView.addEventListener("pointerup", endPointer);
+  mapView.addEventListener("pointercancel", endPointer);
+
+  /* Mouse wheel / trackpad zoom */
+  mapView.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = mapView.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoomAtScreenPoint(factor, e.clientX - rect.left, e.clientY - rect.top, false);
+  }, { passive: false });
+
+  /* Double click to zoom in */
+  mapView.addEventListener("dblclick", e => {
+    if (e.target.closest(".map-marker")) return;
+    const rect = mapView.getBoundingClientRect();
+    zoomAtScreenPoint(1.55, e.clientX - rect.left, e.clientY - rect.top, true);
+  });
+
+  /* Search input */
+  const searchInput = document.getElementById("map-search-input");
+  searchInput.addEventListener("input", e => renderMapSearchResults(e.target.value));
+  searchInput.addEventListener("focus", e => renderMapSearchResults(e.target.value));
+  searchInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      const first = document.querySelector("#map-search-results [data-search-pin]");
+      if (first) { e.preventDefault(); first.click(); }
+    }
+  });
+
+  /* Keep transform clamped on window resize */
+  window.addEventListener("resize", () => {
+    if (currentPage() === "map") {
+      updateScaleBounds();
+      applyMapTransform(false);
+    }
+  });
+}
+
 function buildMap() {
-  document.getElementById("map-view").innerHTML = `
-    <svg viewBox="0 0 293 523" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <image href="images/Map_image.svg" x="0" y="0" width="293" height="523" preserveAspectRatio="xMidYMid slice"/>
+  const view = document.getElementById("map-view");
+  view.innerHTML = `
+    <div class="map-stage" id="map-stage" style="width:${STAGE_W}px;height:${STAGE_H}px">
+      <img class="map-base-img" src="images/new-stampede-map.jpg" alt="Calgary Stampede Park Map" draggable="false">
+      <svg class="map-route-svg" id="map-route-svg" viewBox="0 0 ${STAGE_W} ${STAGE_H}" aria-hidden="true"></svg>
+      <div class="map-markers-layer" id="map-markers-layer"></div>
+    </div>`;
+  bindMapEvents();
+  renderMapMarkers();
+  renderFilterDrawer();
+  renderMapRoute();
+}
 
-      <g class="map-route">
-        <!-- heading cone -->
-        <path d="M55 162 L55 125 A37 37 0 0 1 92 162 Z" fill="#8db8ee" fill-opacity="0.75"/>
-
-        <!-- dotted walking route -->
-        <path d="M55 162 Q 120 172 186 190" fill="none" stroke="#1f46f0" stroke-width="4"
-              stroke-dasharray="0.1 8" stroke-linecap="round"/>
-
-        <!-- current location -->
-        <circle cx="55" cy="162" r="7" fill="#1f46f0" stroke="#fff" stroke-width="2"/>
-
-        <!-- destination pin -->
-        <path d="M195 204 c0 0 -13 -13 -13 -23 a13 13 0 0 1 26 0 c0 10 -13 23 -13 23z" fill="#d93a2f"/>
-        <circle cx="195" cy="181" r="4" fill="#fff"/>
-      </g>
-    </svg>`;
+function onMapPageShown(mapVendor, sub, mapEventRoute) {
+  updateScaleBounds();
+  if (mapVendor) {
+    const place = placeById(mapVendor.mapPlaceId || "tunreef-foods");
+    if (place) {
+      mapState.routeTargetId = place.id;
+      mapState.navActive = false;
+      mapState.iconsVisible = true;
+      renderMapMarkers();
+      renderMapRoute();
+      centerMapOn((MAP_DATA.userStart.x + place.x) / 2, (MAP_DATA.userStart.y + place.y) / 2, mapState.minScale * 1.65, false);
+      return;
+    }
+  }
+  if (mapEventRoute) {
+    const place = placeById(mapEventRoute);
+    if (place) {
+      mapState.routeTargetId = place.id;
+      mapState.navActive = false;
+      mapState.iconsVisible = true;
+      renderMapMarkers();
+      renderMapRoute();
+      centerMapOn((MAP_DATA.userStart.x + place.x) / 2, (MAP_DATA.userStart.y + place.y) / 2, mapState.minScale * 1.55, false);
+      return;
+    }
+  }
+  mapState.routeTargetId = null;
+  mapState.navActive = false;
+  renderMapRoute();
+  resetMapView(false);
 }
 
 /* ===== Food search ===== */
@@ -334,6 +1069,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   const foodSearch = id === "food" && arg === "search";
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
   const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && i.photos) || null) : null;
+  const mapEventRoute = (id === "map" && arg === "place" && sub) ? sub : null;
   const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? (item === "menu" ? "food-menu" : "food-vendor") : foodSearch ? "food-search" : id;   /* which <section> is shown */
 
   const app = document.querySelector(".app");
@@ -341,8 +1077,8 @@ function showPage(id, arg = null, sub = null, item = null) {
   app.classList.toggle("is-dayview", day !== null);
   app.classList.toggle("is-adding", adding && !detail);
   app.classList.toggle("is-detail", detail);
-  app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu" || mapVendor !== null);
-  app.classList.toggle("is-route", mapVendor !== null);
+  app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu" || mapVendor !== null || mapEventRoute !== null);
+  app.classList.toggle("is-route", mapVendor !== null || mapEventRoute !== null);
 
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
@@ -352,6 +1088,10 @@ function showPage(id, arg = null, sub = null, item = null) {
   } else if (mapVendor) {
     back.dataset.go = sub === "menu" ? `food/search/${mapVendor.id}/menu` : `food/search/${mapVendor.id}`;
     back.setAttribute("aria-label", sub === "menu" ? "Back to menu" : "Back to vendor page");
+  } else if (mapEventRoute) {
+    const srcEvent = WED15_EVENTS.find(e => e.mapPlaceId === mapEventRoute);
+    back.dataset.go = srcEvent ? `schedule/${srcEvent.day}/add/${srcEvent.id}` : "schedule";
+    back.setAttribute("aria-label", "Back to event details");
   } else if (view === "food-menu") {
     back.dataset.go = `food/search/${vendor.id}`;
     back.setAttribute("aria-label", "Back to vendor page");
@@ -373,7 +1113,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   }
 
   document.getElementById("topbar-title").textContent =
-    isSub ? SUBPAGES[id] : detail ? ev.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
+    isSub ? SUBPAGES[id] : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
 
   if (view === "schedule") buildCalendar(day);
   if (detail) buildEventDetail(ev);
@@ -388,6 +1128,11 @@ function showPage(id, arg = null, sub = null, item = null) {
   });
   document.getElementById("topbar-actions").innerHTML = TOPBAR[view] ? TOPBAR[view]() : "";
   document.querySelector(`.page[data-page="${view}"]`).scrollTop = 0;
+
+  if (view === "map") {
+    closeMapOverlays();
+    requestAnimationFrame(() => onMapPageShown(mapVendor, sub, mapEventRoute));
+  }
 }
 
 function renderRoute() {
@@ -434,6 +1179,248 @@ document.addEventListener("click", e => {
     return;
   }
 
+  if (e.target.closest('[data-action="directions"]')) {
+    const ev = eventById(currentItem());
+    location.hash = (ev && ev.mapPlaceId) ? `#/map/place/${ev.mapPlaceId}` : "#/map";
+    return;
+  }
+
+  /* ===== Interactive Map Controls ===== */
+  if (!e.target.closest("#map-search-wrap")) {
+    const sBox = document.getElementById("map-search-box");
+    const sTrig = document.getElementById("map-search-trigger");
+    if (sBox && !sBox.hidden) {
+      sBox.hidden = true;
+      sTrig.hidden = false;
+      sTrig.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  const pinBtn = e.target.closest("[data-pin-id]");
+  if (pinBtn) {
+    if (mapState.suppressNextClick) return;
+    const place = placeById(pinBtn.dataset.pinId);
+    if (place) focusOnPin(place, true, false);
+    return;
+  }
+
+  if (e.target.closest("#map-toggle-icons")) {
+    mapState.iconsVisible = !mapState.iconsVisible;
+    renderMapMarkers();
+    return;
+  }
+
+  if (e.target.closest("#map-zoom-in")) {
+    const rect = document.getElementById("map-view").getBoundingClientRect();
+    zoomAtScreenPoint(1.38, rect.width / 2, rect.height / 2, true);
+    return;
+  }
+  if (e.target.closest("#map-zoom-out")) {
+    const rect = document.getElementById("map-view").getBoundingClientRect();
+    zoomAtScreenPoint(1 / 1.38, rect.width / 2, rect.height / 2, true);
+    return;
+  }
+  if (e.target.closest("#map-recenter")) {
+    resetMapView(true);
+    return;
+  }
+
+  /* Map search */
+  if (e.target.closest("#map-search-trigger")) {
+    const trigger = document.getElementById("map-search-trigger");
+    const box = document.getElementById("map-search-box");
+    const input = document.getElementById("map-search-input");
+    trigger.hidden = true;
+    trigger.setAttribute("aria-expanded", "true");
+    box.hidden = false;
+    renderMapSearchResults(input.value);
+    input.focus();
+    return;
+  }
+  if (e.target.closest("#map-search-clear")) {
+    const trigger = document.getElementById("map-search-trigger");
+    const box = document.getElementById("map-search-box");
+    const input = document.getElementById("map-search-input");
+    input.value = "";
+    box.hidden = true;
+    trigger.hidden = false;
+    trigger.setAttribute("aria-expanded", "false");
+    return;
+  }
+  const searchResultBtn = e.target.closest("[data-search-pin]");
+  if (searchResultBtn) {
+    const place = placeById(searchResultBtn.dataset.searchPin);
+    document.getElementById("map-search-box").hidden = true;
+    document.getElementById("map-search-trigger").hidden = false;
+    document.getElementById("map-search-trigger").setAttribute("aria-expanded", "false");
+    if (place) {
+      ensurePlaceVisible(place);
+      focusOnPin(place, true, false);
+    }
+    return;
+  }
+
+  /* Filters Drawer */
+  if (e.target.closest("#open-filters-btn")) {
+    mapState.filtersOpen = !mapState.filtersOpen;
+    if (!mapState.filtersOpen) mapState.activeSection = "";
+    renderFilterDrawer();
+    return;
+  }
+  if (e.target.closest("#close-filters-btn")) {
+    mapState.filtersOpen = false;
+    mapState.activeSection = "";
+    renderFilterDrawer();
+    return;
+  }
+  if (e.target.closest("#filter-back-btn")) {
+    mapState.activeSection = "";
+    renderFilterDrawer();
+    return;
+  }
+  if (e.target.closest("#filter-quick-clear")) {
+    mapState.checkedBoxes = [{ collection: "Amenities", category: "Venue" }];
+    mapState.iconsVisible = true;
+    renderMapMarkers();
+    renderFilterDrawer();
+    return;
+  }
+  const sectionBtn = e.target.closest("[data-filter-section]");
+  if (sectionBtn) {
+    const sec = sectionBtn.dataset.filterSection;
+    mapState.activeSection = mapState.activeSection === sec ? "" : sec;
+    renderFilterDrawer();
+    return;
+  }
+  const selectAllBtn = e.target.closest("[data-select-all]");
+  if (selectAllBtn) {
+    const col = selectAllBtn.dataset.selectAll;
+    const grp = MAP_DATA.filterGroups.find(g => g.type === col);
+    if (grp) {
+      mapState.checkedBoxes = mapState.checkedBoxes.filter(b => b.collection !== col);
+      grp.values.forEach(v => mapState.checkedBoxes.push({ collection: col, category: v }));
+      renderMapMarkers();
+      renderFilterDrawer();
+    }
+    return;
+  }
+  const clearAllBtn = e.target.closest("[data-clear-all]");
+  if (clearAllBtn) {
+    const col = clearAllBtn.dataset.clearAll;
+    mapState.checkedBoxes = mapState.checkedBoxes.filter(b => b.collection !== col);
+    renderMapMarkers();
+    renderFilterDrawer();
+    return;
+  }
+  const jumpVenueBtn = e.target.closest("[data-jump-venue]");
+  if (jumpVenueBtn) {
+    const title = jumpVenueBtn.dataset.jumpVenue;
+    const place = MAP_DATA.places.find(p => p.title === title);
+    if (place) {
+      ensurePlaceVisible(place);
+      focusOnPin(place, true, true);
+    }
+    return;
+  }
+
+  /* Map Modal controls */
+  if (e.target.closest("#map-modal-close") || e.target.closest("#map-overlay")) {
+    closeMapOverlays();
+    return;
+  }
+  if (e.target.closest("#map-modal-details-cta")) {
+    mapState.detailsExpanded = !mapState.detailsExpanded;
+    const details = document.getElementById("map-modal-details");
+    const cta = document.getElementById("map-modal-details-cta");
+    if (details) details.hidden = !mapState.detailsExpanded;
+    if (cta) cta.textContent = mapState.detailsExpanded ? "Hide Venue Details ›" : "See Venue Details ›";
+    return;
+  }
+  if (e.target.closest("#map-modal-schedule-cta")) {
+    const place = placeById(mapState.selectedPinId);
+    if (place && place.events && place.events.length) {
+      renderPinModal(place, true);
+    } else {
+      const gmc = placeById("gmc-stadium");
+      if (gmc) { ensurePlaceVisible(gmc); focusOnPin(gmc, true, true); }
+    }
+    return;
+  }
+  if (e.target.closest("#map-modal-directions-cta")) {
+    const place = placeById(mapState.selectedPinId);
+    if (place) {
+      mapState.routeTargetId = place.id;
+      mapState.navActive = false;
+      closeMapOverlays();
+      mapState.iconsVisible = true;
+      renderMapMarkers();
+      renderMapRoute();
+      centerMapOn((MAP_DATA.userStart.x + place.x) / 2, (MAP_DATA.userStart.y + place.y) / 2, mapState.minScale * 1.55, true);
+    }
+    return;
+  }
+  const jumpPinBtn = e.target.closest("[data-jump-pin]");
+  if (jumpPinBtn) {
+    const target = placeById(jumpPinBtn.dataset.jumpPin);
+    if (target) {
+      ensurePlaceVisible(target);
+      focusOnPin(target, true, false);
+    }
+    return;
+  }
+  const saveMapEvBtn = e.target.closest("[data-save-map-event]");
+  if (saveMapEvBtn) {
+    const schedId = saveMapEvBtn.dataset.scheduleId;
+    if (schedId) {
+      const ev = eventById(schedId);
+      if (ev) {
+        if (schedule.includes(ev.id)) {
+          deleteEvent(ev);
+          const place = placeById(mapState.selectedPinId);
+          if (place) renderPinModal(place, false);
+        } else {
+          const conflicts = scheduledOn(ev.day).filter(other => overlaps(ev, other));
+          if (conflicts.length === 0) {
+            schedule.push(ev.id);
+            saveSchedule();
+            const place = placeById(mapState.selectedPinId);
+            if (place) renderPinModal(place, false);
+          } else {
+            openConflictModal(ev, conflicts);
+          }
+        }
+      }
+      return;
+    }
+    const evId = saveMapEvBtn.dataset.saveMapEvent;
+    if (mapState.savedMapEvents.includes(evId)) {
+      mapState.savedMapEvents = mapState.savedMapEvents.filter(id => id !== evId);
+    } else {
+      mapState.savedMapEvents.push(evId);
+    }
+    saveMapEvents();
+    const place = placeById(mapState.selectedPinId);
+    if (place) renderPinModal(place, false);
+    return;
+  }
+
+  if (e.target.closest("#nav-banner-toggle")) {
+    mapState.navActive = !mapState.navActive;
+    if (mapState.navActive) mapState.iconsVisible = true;
+    renderMapMarkers();
+    renderFilterDrawer();
+    renderMapRoute();
+    return;
+  }
+  if (e.target.closest("#nav-banner-close")) {
+    mapState.routeTargetId = null;
+    mapState.navActive = false;
+    renderMapMarkers();
+    renderFilterDrawer();
+    renderMapRoute();
+    return;
+  }
+
   /* Click an event on the calendar */
   const slotEvent = e.target.closest(".slot-event");
   if (slotEvent) {
@@ -462,8 +1449,21 @@ document.addEventListener("click", e => {
   }
 });
 
+document.addEventListener("change", e => {
+  const filterCheckbox = e.target.closest("[data-filter-group]");
+  if (filterCheckbox) {
+    const col = filterCheckbox.dataset.filterGroup;
+    const val = filterCheckbox.dataset.filterValue;
+    const idx = mapState.checkedBoxes.findIndex(b => b.collection === col && b.category === val);
+    if (idx !== -1) mapState.checkedBoxes.splice(idx, 1);
+    else mapState.checkedBoxes.push({ collection: col, category: val });
+    renderMapMarkers();
+    renderFilterDrawer();
+  }
+});
+
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeModals(); setFilterMenu(false); }
+  if (e.key === "Escape") { closeModals(); setFilterMenu(false); closeMapOverlays(); }
 });
 
 /* Login form: no real login yet, so just stop the page from reloading. */

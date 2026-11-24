@@ -55,10 +55,10 @@ const CALENDAR = {
 const START_HOUR = 10;   /* the first row of the calendar is 10am */
 
 const WED15_EVENTS = [
-  { id: "magic-show",             name: "Magic Show",             category: "Show",        emoji: "🎩", day: 15, start: 10, end: 11, colour: "#8db8ee", dateTime: "July 15, 10am-11am", location: "", fee: "$10"  },
-  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", emoji: "🏍️", day: 15, start: 11, end: 12, colour: "#eca39a", dateTime: "July 15, 11am-12pm", location: "", fee: "$5"   },
-  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        emoji: "🐕", day: 15, start: 11, end: 12, colour: "#f08fd6", dateTime: "July 15, 11am-12pm", location: "", fee: "Free" },
-  { id: "concert",                name: "Concert",                category: "Music",       emoji: "🎤", day: 15, start: 13, end: 14, colour: "#c9f08a", dateTime: "July 15, 1pm-2pm",   location: "", fee: "Free" },
+  { id: "magic-show",             name: "Magic Show",             category: "Show",        emoji: "🎩", day: 15, start: 10, end: 11, colour: "#8db8ee", dateTime: "July 15, 10am-11am", location: "BMO Centre - Stage of Wonders", mapPlaceId: "bmo-centre-stage-of-wonders", fee: "$10"  },
+  { id: "motorcycle-performance", name: "Motorcycle Performance", category: "Performance", emoji: "🏍️", day: 15, start: 11, end: 12, colour: "#eca39a", dateTime: "July 15, 11am-12pm", location: "Monster Energy Compound",       mapPlaceId: "monster-energy-compound",     fee: "$5"   },
+  { id: "dog-bowl",               name: "Dog Bowl",               category: "Show",        emoji: "🐕", day: 15, start: 11, end: 12, colour: "#f08fd6", dateTime: "July 15, 11am-12pm", location: "Dog Bowl Arena",                mapPlaceId: "dog-bowl-arena-in-community-park-south", fee: "Free" },
+  { id: "concert",                name: "Concert",                category: "Music",       emoji: "🎤", day: 15, start: 13, end: 14, colour: "#c9f08a", dateTime: "July 15, 1pm-2pm",   location: "Coca-Cola Stage",               mapPlaceId: "coca-cola-stage",             fee: "Free" },
 ];
 
 /* ===== Food search ===== */
@@ -68,7 +68,7 @@ const FOOD_FILTERS = ["Nut Free"];
 const FOOD_ITEMS = [
   { id: "burgers",  name: "Burgers",       emoji: "🍔", tags: ["Main", "Beef", "Quick bite"] },
   { id: "drinks",   name: "Drinks",        emoji: "🥤", tags: ["Beverages", "Cold", "Refreshment"] },
-  { id: "tunreef",  name: "Tunreef Foods", shortName: "Tunreef", emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"], photos: ["🍟", "🍔", "🥤"], menu: "images/Food_menu.svg" },
+  { id: "tunreef",  name: "Tunreef Foods", shortName: "Tunreef", emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"], photos: ["🍟", "🍔", "🥤"], menu: "images/Food_menu.svg", mapPlaceId: "tunreef-foods" },
   { id: "pizza",    name: "Pizza",         emoji: "🍕", tags: ["Shareable", "Savory", "Crowd favorite"] },
   { id: "chicken",  name: "Chicken",       emoji: "🍗", tags: ["Protein", "Handheld", "Spicy options"] },
   { id: "desserts", name: "Desserts",      emoji: "🍰", tags: ["Sweet", "Treat", "Finisher"] },
