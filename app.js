@@ -258,22 +258,40 @@ function eventBlocks(events, showNames, hour, layout) {
   }).join("")}</div>`;
 }
 
+let scheduleWeekOffset = 0;
+
+function scheduleWeek(offset) {
+  // Anchor to the prototype's Monday, July 13; UTC avoids daylight-saving shifts.
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 6, 13 + offset * 7 + i));
+    return {
+      name: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i],
+      date: date.getUTCDate(),
+      label: date.toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" }),
+      available: date.getUTCFullYear() === 2026 && date.getUTCMonth() === 6 && CALENDAR.days.some(d => d.date === date.getUTCDate()),
+    };
+  });
+}
+
 function buildCalendar(selectedDay = null) {
   const { days, hours } = CALENDAR;
-  const shownDays = selectedDay === null ? days : days.filter(d => d.date === selectedDay);
-  const layouts = new Map(shownDays.map(d => [d.date, eventLanes(d.date)]));
-  document.getElementById("schedule-heading").textContent = selectedDay === null ? "My schedule • July 13–16" : `${shownDays[0].name}, July ${selectedDay}`;
+  const week = scheduleWeek(scheduleWeekOffset);
+  const shownDays = selectedDay === null ? week : days.filter(d => d.date === selectedDay).map(d => ({ ...d, available: true }));
+  const layouts = new Map(shownDays.filter(d => d.available).map(d => [d.date, eventLanes(d.date)]));
+  document.getElementById("schedule-heading").textContent = selectedDay === null ? `${week[0].label}–${week[6].label}` : `${shownDays[0].name}, July ${selectedDay}`;
+  document.getElementById("week-controls").hidden = selectedDay !== null;
 
   const head = `<thead><tr><th class="corner" scope="col">C<br>S</th>${
     shownDays.map(d => {
       const selected = d.date === selectedDay;
       return `<th scope="col"${selected ? ' class="is-selected"' : ""}>` +
-        `<button class="day-btn" type="button" data-day="${d.date}"${selected ? ' aria-current="date"' : ""}>` +
+        `<button class="day-btn" type="button" data-day="${d.date}"${!d.available ? ' disabled title="No prototype events on this date"' : ""}${selected ? ' aria-current="date"' : ""}>` +
         `${d.name}<small>${d.date}</small></button></th>`;
     }).join("")}</tr></thead>`;
 
   const body = hours.map((h, hi) => `<tr><th class="hour" scope="row">${h}</th>${shownDays.map(d => {
     const hour = START_HOUR + hi;
+    if (!d.available) return '<td class="slot"></td>';
     const here = scheduledOn(d.date).filter(ev => ev.start < hour + 1 && hour < ev.end);
     return `<td class="slot">` +
       `<button class="slot-add${here.length ? " has-events" : ""}" type="button" data-go="schedule/${d.date}/add?hour=${hour}" aria-label="Add event on July ${d.date} at ${formatHour(hour)}">+</button>` +
@@ -1250,6 +1268,12 @@ function renderRoute() {
 }
 
 document.addEventListener("click", e => {
+  const weekArrow = e.target.closest("[data-week-step]");
+  if (weekArrow) {
+    scheduleWeekOffset += Number(weekArrow.dataset.weekStep);
+    buildCalendar();
+    return;
+  }
   const go = e.target.closest("[data-go]");
   if (go) { location.hash = "#/" + go.dataset.go; return; }
 

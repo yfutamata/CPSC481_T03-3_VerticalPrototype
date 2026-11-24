@@ -329,6 +329,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .calendar-box { flex: 1 0 auto; }
 .schedule-heading { margin: 0; font-size: 18px; }
+.schedule-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.schedule-title-row .schedule-heading { font-size: 16px; }
+.week-controls { display: flex; gap: 4px; flex-shrink: 0; }
+.week-controls[hidden] { display: none; }
+.week-arrow { display: grid; place-items: center; width: 34px; height: 36px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.week-arrow:hover { background: #eee; }
+.week-arrow svg { width: 20px; height: 20px; }
+.day-btn:disabled { cursor: default; color: var(--muted); }
+.day-btn:disabled:hover { background: transparent; }
 .schedule-help { margin: 0; font-size: 12px; color: var(--muted); }
 .event-filter { display: flex; align-items: center; gap: 6px; margin: 0 14px; font-size: 14px; }
 .show-all-times { margin: 0 14px 12px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 4px; }

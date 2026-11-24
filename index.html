@@ -39,7 +39,13 @@
       <!-- SCHEDULE -->
       <section class="page" id="page-schedule" data-page="schedule" aria-label="Schedule">
         <div class="calendar-wrap">
-          <h2 class="schedule-heading" id="schedule-heading"></h2>
+          <div class="schedule-title-row">
+            <h2 class="schedule-heading" id="schedule-heading"></h2>
+            <div class="week-controls" id="week-controls" aria-label="Switch week">
+              <button class="week-arrow" type="button" data-week-step="-1" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <button class="week-arrow" type="button" data-week-step="1" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
           <p class="schedule-help">Tap a day to focus it, an event for details, or + to add a showing in that hour.</p>
           <div class="calendar-box">
             <table class="calendar" id="calendar"></table>

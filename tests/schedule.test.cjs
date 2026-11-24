@@ -62,6 +62,15 @@ test('overview blocks show event titles rather than emojis', () => {
   assert.match(html, /aria-label="Magic Show, July 15/);
 });
 
+test('week browsing handles month boundaries without repeating prototype events', () => {
+  const run = fixture();
+  assert.equal(run('scheduleWeek(0).map(d => d.date).join(",")'), '13,14,15,16,17,18,19');
+  assert.equal(run('scheduleWeek(-1).map(d => d.date).join(",")'), '6,7,8,9,10,11,12');
+  assert.equal(run('scheduleWeek(2).map(d => d.date).join(",")'), '27,28,29,30,31,1,2');
+  assert.equal(run('scheduleWeek(0).filter(d => d.available).length'), 4);
+  assert.equal(run('scheduleWeek(1).some(d => d.available)'), false);
+});
+
 test('walkthrough events and the 2pm FUNtier visit are available on July 15', () => {
   const run = fixture();
   assert.equal(run('["magic-show", "motorcycle-performance", "dog-bowl", "concert", "dino-stomp-showdown", "great-funtier-14"].every(id => eventById(id).day === 15)'), true);
