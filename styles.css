@@ -692,4 +692,88 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .modal-detail { margin: 0 0 8px; font-size: 16px; }
 .modal-actions.single { grid-template-columns: 1fr; margin-top: 16px; }
 
+/* ===== Food vendor page ===== */
+/* Red header with back arrow + title (same look as the other sub-pages, but the bottom nav stays) */
+.app.is-vendor .logo,
+.app.is-vendor .topbar-actions { display: none; }
+.app.is-vendor .topbar {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding-left: 10px;
+}
+.app.is-vendor .back-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.app.is-vendor .topbar-title {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#page-food-vendor.is-active { display: flex; flex-direction: column; }
+.vendor-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+}
+
+.vendor-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid var(--line);
+  background: #fff;
+}
+.vendor-photo {
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  background: #fff;
+  border: 2px solid var(--line);
+}
+
+.vendor-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grey-btn {
+  height: 36px;
+  background: #e3e3e3;
+  border: 1.5px solid #b5b5b5;
+  border-radius: 4px;
+  font-size: 13px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+}
+
+.vendor-featured { display: block; width: 100%; height: auto; }
+
+.get-directions-btn {
+  margin-top: auto;            /* pushes the button to the bottom of the page */
+  height: 44px;
+  background: var(--red);
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .25);
+}
+.get-directions-btn:active { background: var(--red-dark); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

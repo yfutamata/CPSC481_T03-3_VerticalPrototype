@@ -68,7 +68,7 @@ const FOOD_FILTERS = ["Nut Free"];
 const FOOD_ITEMS = [
   { id: "burgers",  name: "Burgers",       emoji: "🍔", tags: ["Main", "Beef", "Quick bite"] },
   { id: "drinks",   name: "Drinks",        emoji: "🥤", tags: ["Beverages", "Cold", "Refreshment"] },
-  { id: "tunreef",  name: "Tunreef Foods", emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"] },
+  { id: "tunreef",  name: "Tunreef Foods", emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"], photos: ["🍟", "🍔", "🥤"] },
   { id: "pizza",    name: "Pizza",         emoji: "🍕", tags: ["Shareable", "Savory", "Crowd favorite"] },
   { id: "chicken",  name: "Chicken",       emoji: "🍗", tags: ["Protein", "Handheld", "Spicy options"] },
   { id: "desserts", name: "Desserts",      emoji: "🍰", tags: ["Sweet", "Treat", "Finisher"] },
