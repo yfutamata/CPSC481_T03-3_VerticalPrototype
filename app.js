@@ -251,10 +251,10 @@ function eventBlocks(events, showNames, hour, layout) {
     const top = Math.max(0, ev.start - hour) * 100;
     const height = (Math.min(hour + 1, ev.end) - Math.max(hour, ev.start)) * 100;
     const count = layout.counts.get(ev.id);
-    return `<button class="slot-event" type="button" data-event-id="${ev.id}" ` +
+    return `<button class="slot-event${showNames ? "" : " is-compact"}" type="button" data-event-id="${ev.id}" ` +
       `aria-label="${ev.name}, ${ev.dateTime}" title="${ev.name}, ${ev.dateTime}" ` +
       `style="background:${ev.colour};left:${layout.lanes.get(ev.id) * 100 / count}%;width:${100 / count}%;top:${top}%;height:${height}%">` +
-      `${showNames ? ev.name : ev.emoji}</button>`;
+      `<span class="slot-event-title">${ev.name}</span></button>`;
   }).join("")}</div>`;
 }
 

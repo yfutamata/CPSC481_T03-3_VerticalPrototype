@@ -1537,6 +1537,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.15;
 }
 .slot-event + .slot-event { border-left: 1px solid var(--line); }
+.slot-event.is-compact { font-size: 11px; }
+.slot-event-title {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ===== Time conflict popup ===== */
 .modal-backdrop {

@@ -53,6 +53,15 @@ test('half-hour showings render in both intersecting hourly cells', () => {
   assert.match(html(16), /top:0%;height:50%/);
 });
 
+test('overview blocks show event titles rather than emojis', () => {
+  const run = fixture();
+  run('schedule = ["magic-show"]');
+  const html = run('eventBlocks(scheduledOn(15), false, 10, eventLanes(15))');
+  assert.match(html, /class="slot-event-title">Magic Show<\/span>/);
+  assert.ok(!html.includes('🎩'));
+  assert.match(html, /aria-label="Magic Show, July 15/);
+});
+
 test('walkthrough events and the 2pm FUNtier visit are available on July 15', () => {
   const run = fixture();
   assert.equal(run('["magic-show", "motorcycle-performance", "dog-bowl", "concert", "dino-stomp-showdown", "great-funtier-14"].every(id => eventById(id).day === 15)'), true);
