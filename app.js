@@ -11,7 +11,7 @@ const TOPBAR = {
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
   food:   () => `<button class="icon-btn" type="button" data-go="food/search" aria-label="Search food">${ICONS.search}</button>`,
-  "food-search": () => `<button class="icon-btn" type="button" data-go="food" aria-label="Close search">${ICONS.search}</button>`,
+  "food-search": () => "",
   events: () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
   "add-event": () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
   schedule: () => "",
@@ -286,10 +286,17 @@ function buildVendorPage(v) {
     </div>
     <div class="vendor-buttons">
       <button class="grey-btn" type="button" data-action="more-photos">See more Photos</button>
-      <button class="grey-btn" type="button" data-action="checkout-menu">Checkout Menu</button>
+      <button class="grey-btn" type="button" data-go="food/search/${v.id}/menu">Checkout Menu</button>
     </div>
     <img class="vendor-featured" src="images/Featured_items.svg"
          alt="Featured items: Loaded fries, Allerton Poutine, Stampede milkshake, Tomato Burger. Prices not yet listed.">
+    <button class="get-directions-btn" type="button" data-action="directions">Get Directions</button>`;
+}
+
+function buildMenuPage(v) {
+  document.getElementById("menu-body").innerHTML = `
+    <img class="menu-img" src="${v.menu}"
+         alt="${v.shortName}'s menu. Loaded fries and other items, prices not yet listed. All items are nut free.">
     <button class="get-directions-btn" type="button" data-action="directions">Get Directions</button>`;
 }
 
@@ -320,23 +327,29 @@ function showPage(id, arg = null, sub = null, item = null) {
   const detail = ev !== null;
   const foodSearch = id === "food" && arg === "search";
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
-  const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? "food-vendor" : foodSearch ? "food-search" : id;   /* which <section> is shown */
+  const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? (item === "menu" ? "food-menu" : "food-vendor") : foodSearch ? "food-search" : id;   /* which <section> is shown */
 
   const app = document.querySelector(".app");
   app.classList.toggle("is-subpage", isSub);
   app.classList.toggle("is-dayview", day !== null);
   app.classList.toggle("is-adding", adding && !detail);
   app.classList.toggle("is-detail", detail);
-  app.classList.toggle("is-vendor", vendor !== null);
+  app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu");
 
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
   if (isSub) {
     back.dataset.go = "home";
     back.setAttribute("aria-label", "Back to home");
-  } else if (vendor) {
+  } else if (view === "food-menu") {
+    back.dataset.go = `food/search/${vendor.id}`;
+    back.setAttribute("aria-label", "Back to vendor page");
+  } else if (view === "food-vendor") {
     back.dataset.go = "food/search";
     back.setAttribute("aria-label", "Back to food search");
+  } else if (view === "food-search") {
+    back.dataset.go = "food";
+    back.setAttribute("aria-label", "Back to food categories");
   } else if (detail) {
     back.dataset.go = `schedule/${day}/add`;
     back.setAttribute("aria-label", "Back to the event list");
@@ -349,12 +362,13 @@ function showPage(id, arg = null, sub = null, item = null) {
   }
 
   document.getElementById("topbar-title").textContent =
-    isSub ? SUBPAGES[id] : detail ? ev.name : vendor ? vendor.name : "";
+    isSub ? SUBPAGES[id] : detail ? ev.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
 
   if (view === "schedule") buildCalendar(day);
   if (detail) buildEventDetail(ev);
   if (view === "food-search") renderFoodSearch();
-  if (vendor) buildVendorPage(vendor);
+  if (view === "food-vendor") buildVendorPage(vendor);
+  if (view === "food-menu") buildMenuPage(vendor);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll(".nav-item").forEach(a => {
