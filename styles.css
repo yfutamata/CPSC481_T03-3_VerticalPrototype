@@ -787,4 +787,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .menu-img { display: block; width: 100%; height: auto; }
 
+/* ===== Map image ===== */
+.map-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;          /* fills the screen; crops edges rather than stretching */
+  object-position: center;
+}
+
+/* Route overlay: hidden by default, shown only when arriving via Get Directions */
+.map-route { display: none; }
+.app.is-route .map-route { display: inline; }
+
+/* Navigation banner: hidden on the plain Map tab, shown only via Get Directions */
+.nav-banner { display: none; }
+.app.is-route .nav-banner { display: flex; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

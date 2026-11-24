@@ -211,23 +211,29 @@ function buildCalendar(selectedDay = null) {
   document.getElementById("calendar").innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
-/* Placeholder map: replace with your exported Figma map image (e.g. <img src="assets/map.png">) */
+/* The map image, plus a "route" group (cone, dotted route, blue dot, pin) that is only
+   visible on the /map/tunreef/vendor and /map/tunreef/menu pages.
+   Coordinate space is 293 x 523 (the size of the map area in Figma). */
 function buildMap() {
   document.getElementById("map-view").innerHTML = `
-    <svg viewBox="0 0 390 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="390" height="560" fill="#dcdcdc"/>
-      <g fill="#a9a9a9" stroke="#8a8a8a">
-        <rect x="60" y="30" width="150" height="90" rx="6"/>
-        <rect x="230" y="70" width="140" height="80" rx="6"/>
-        <rect x="40" y="260" width="70" height="150" rx="6"/>
-        <rect x="170" y="290" width="110" height="70" rx="6"/>
-        <rect x="260" y="230" width="100" height="60" rx="6"/>
-        <rect x="150" y="400" width="130" height="60" rx="6"/>
+    <svg viewBox="0 0 293 523" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <image href="images/Map_image.svg" x="0" y="0" width="293" height="523" preserveAspectRatio="xMidYMid slice"/>
+
+      <g class="map-route">
+        <!-- heading cone -->
+        <path d="M55 162 L55 125 A37 37 0 0 1 92 162 Z" fill="#8db8ee" fill-opacity="0.75"/>
+
+        <!-- dotted walking route -->
+        <path d="M55 162 Q 120 172 186 190" fill="none" stroke="#1f46f0" stroke-width="4"
+              stroke-dasharray="0.1 8" stroke-linecap="round"/>
+
+        <!-- current location -->
+        <circle cx="55" cy="162" r="7" fill="#1f46f0" stroke="#fff" stroke-width="2"/>
+
+        <!-- destination pin -->
+        <path d="M195 204 c0 0 -13 -13 -13 -23 a13 13 0 0 1 26 0 c0 10 -13 23 -13 23z" fill="#d93a2f"/>
+        <circle cx="195" cy="181" r="4" fill="#fff"/>
       </g>
-      <path d="M52 215 Q 120 245 205 232" fill="none" stroke="#1f46f0" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>
-      <circle cx="52" cy="215" r="8" fill="#1f46f0" stroke="#fff" stroke-width="2"/>
-      <path d="M205 205c-9 0-15 7-15 15 0 11 15 27 15 27s15-16 15-27c0-8-6-15-15-15z" fill="#d93a2f"/>
-      <circle cx="205" cy="220" r="5" fill="#fff"/>
     </svg>`;
 }
 
@@ -290,14 +296,14 @@ function buildVendorPage(v) {
     </div>
     <img class="vendor-featured" src="images/Featured_items.svg"
          alt="Featured items: Loaded fries, Allerton Poutine, Stampede milkshake, Tomato Burger. Prices not yet listed.">
-    <button class="get-directions-btn" type="button" data-action="directions">Get Directions</button>`;
+    <button class="get-directions-btn" type="button" data-go="map/${v.id}/vendor">Get Directions</button>`;
 }
 
 function buildMenuPage(v) {
   document.getElementById("menu-body").innerHTML = `
     <img class="menu-img" src="${v.menu}"
          alt="${v.shortName}'s menu. Loaded fries and other items, prices not yet listed. All items are nut free.">
-    <button class="get-directions-btn" type="button" data-action="directions">Get Directions</button>`;
+    <button class="get-directions-btn" type="button" data-go="map/${v.id}/menu">Get Directions</button>`;
 }
 
 /* ===== Navigation (hash-based so the browser back button works) ===== */
@@ -327,6 +333,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   const detail = ev !== null;
   const foodSearch = id === "food" && arg === "search";
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
+  const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && i.photos) || null) : null;
   const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? (item === "menu" ? "food-menu" : "food-vendor") : foodSearch ? "food-search" : id;   /* which <section> is shown */
 
   const app = document.querySelector(".app");
@@ -334,13 +341,17 @@ function showPage(id, arg = null, sub = null, item = null) {
   app.classList.toggle("is-dayview", day !== null);
   app.classList.toggle("is-adding", adding && !detail);
   app.classList.toggle("is-detail", detail);
-  app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu");
+  app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu" || mapVendor !== null);
+  app.classList.toggle("is-route", mapVendor !== null);
 
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
   if (isSub) {
     back.dataset.go = "home";
     back.setAttribute("aria-label", "Back to home");
+  } else if (mapVendor) {
+    back.dataset.go = sub === "menu" ? `food/search/${mapVendor.id}/menu` : `food/search/${mapVendor.id}`;
+    back.setAttribute("aria-label", sub === "menu" ? "Back to menu" : "Back to vendor page");
   } else if (view === "food-menu") {
     back.dataset.go = `food/search/${vendor.id}`;
     back.setAttribute("aria-label", "Back to vendor page");
