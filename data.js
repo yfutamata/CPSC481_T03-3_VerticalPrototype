@@ -73,3 +73,36 @@ const FOOD_ITEMS = [
   { id: "chicken",  name: "Chicken",       emoji: "🍗", tags: ["Protein", "Handheld", "Spicy options"] },
   { id: "desserts", name: "Desserts",      emoji: "🍰", tags: ["Sweet", "Treat", "Finisher"] },
 ];
+
+/* ===== Employee accounts (no real security: this is a prototype) ===== */
+const EMPLOYEES = [
+  { username: "Bill.Doors", password: "123D00rs", firstName: "Bill" },
+];
+
+/* Placeholders: the 3rd and 4th events (and their text and times) are made up so the page
+   has enough content to scroll. Replace them with your real wording. */
+const EMPLOYEE_EVENTS = [
+  { id: "kickoff-parade", title: "Stampede Kickoff Parade",
+    description: "Join the opening procession through downtown Calgary featuring floats, marching bands, and community groups.",
+    time: "9:00 AM — 12:00 PM" },
+  { id: "rodeo-finals", title: "Rodeo Finals",
+    description: "Watch the top riders and ropers compete for the championship buckle in the evening rodeo performance.",
+    time: "1:30 PM — 4:30 PM" },
+  { id: "grandstand-show", title: "Evening Grandstand Show",
+    description: "Description coming soon.",
+    time: "7:00 PM — 9:00 PM" },
+  { id: "fireworks-finale", title: "Fireworks Finale",
+    description: "Description coming soon.",
+    time: "9:30 PM — 10:00 PM" },
+];
+
+/* Employee bottom navigation. Home and Events reuse your existing icons.
+   Vendors and Tickets are simple stand-in icons: send me your Figma SVGs to replace them. */
+const EMPLOYEE_NAV_ITEMS = [
+  NAV_ITEMS.find(n => n.id === "home"),
+  NAV_ITEMS.find(n => n.id === "events"),
+  { id: "vendors", label: "Vendors",
+    svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 4h18l1 5H2l1-5zM4 11h16v9H4v-9zm5 3v6h6v-6H9z"/></svg>' },
+  { id: "tickets", label: "Tickets",
+    svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v4a2 2 0 100 4v4H3v-4a2 2 0 100-4V6z"/></svg>' },
+];

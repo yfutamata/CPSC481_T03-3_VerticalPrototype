@@ -10,6 +10,10 @@ const TOPBAR = {
   <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
+  employee: () => `
+  <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
+    <img src="images/Settings.svg" alt="" width="30" height="30">
+  </button>`,
   food:   () => `<button class="icon-btn" type="button" data-go="food/search" aria-label="Search food">${ICONS.search}</button>`,
   "food-search": () => "",
   events: () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
@@ -19,24 +23,69 @@ const TOPBAR = {
 };
 
 /* ===== Build the screens from data ===== */
-function buildNav() {
-  const nav = document.getElementById("bottom-nav");
-  nav.innerHTML = NAV_ITEMS.map(item => {
-    const parts = item.parts || [{ src: item.icon, active: "black" }];
-    const layers = parts.map(p => {
-      const cls = p.active === "keep" ? "" : `to-${p.active}`;
-      const f = item.frame;
-      const pos = f
+/* The icon markup for one nav item: either inline SVG, or your layered image parts */
+function navIconHtml(item) {
+  if (item.svg) return item.svg;
+  const parts = item.parts || [{ src: item.icon, active: "black" }];
+  return parts.map(p => {
+    const cls = p.active === "keep" ? "" : `to-${p.active}`;
+    const f = item.frame;
+    const pos = f
       ? `style="inset:auto;left:${p.x / f.w * 100}%;top:${p.y / f.h * 100}%;width:${p.w / f.w * 100}%;height:${p.h / f.h * 100}%"`
-    : "";
-  return `<img class="icon-part ${cls}" src="${p.src}" alt="" ${pos}>`;
-}).join("");
-    return `
-      <a class="nav-item" href="#/${item.id}" data-nav="${item.id}">
-        <span class="nav-icon">${layers}</span>
-        <span class="nav-label">${item.label}</span>
-      </a>`;
+      : "";
+    return `<img class="icon-part ${cls}" src="${p.src}" alt="" ${pos}>`;
   }).join("");
+}
+
+function buildNav() {
+  document.getElementById("bottom-nav").innerHTML = NAV_ITEMS.map(item => `
+    <a class="nav-item" href="#/${item.id}" data-nav="${item.id}">
+      <span class="nav-icon">${navIconHtml(item)}</span>
+      <span class="nav-label">${item.label}</span>
+    </a>`).join("");
+}
+
+/* Employee navigation: only Home does anything for now, the other tabs are placeholders */
+function buildEmployeeNav() {
+  document.getElementById("employee-nav").innerHTML = EMPLOYEE_NAV_ITEMS.map(item => `
+    <button class="nav-item" type="button" data-emp-nav="${item.id}"${item.id === "home" ? ' aria-current="page"' : ""}>
+      <span class="nav-icon">${navIconHtml(item)}</span>
+      <span class="nav-label">${item.label}</span>
+    </button>`).join("");
+}
+
+/* ===== Employee login ===== */
+let employee = null;   /* the logged-in employee, or null. Reloading the page logs out. */
+
+function setLoginError(on) {
+  document.getElementById("login-error").hidden = !on;
+  ["login-username", "login-password"].forEach(id => {
+    const input = document.getElementById(id);
+    input.classList.toggle("is-invalid", on);
+    if (on) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  });
+}
+
+function resetLoginForm() {
+  setLoginError(false);
+  document.getElementById("login-form").reset();
+}
+
+function buildEmployeeHome() {
+  document.getElementById("emp-name").textContent = employee.firstName;
+  document.getElementById("emp-events").innerHTML = EMPLOYEE_EVENTS.map(ev => `
+    <li>
+      <button class="emp-event" type="button" data-employee-event="${ev.id}">
+        <span class="emp-event-text">
+          <strong>${ev.title}</strong>
+          <span class="emp-event-desc">${ev.description}</span>
+          <span class="emp-event-time">${ev.time}</span>
+        </span>
+        <span class="emp-event-bar" aria-hidden="true"></span>
+        <svg class="emp-event-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </li>`).join("");
 }
 
 function buildFood() {
@@ -1043,7 +1092,7 @@ function buildMenuPage(v) {
 
 /* ===== Navigation (hash-based so the browser back button works) ===== */
 const SUBPAGES = { login: "Employee Login", settings: "Settings" };
-const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES)];
+const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES), "employee"];
 const DEFAULT_PAGE = "home";
 
 /* The route is split on "/": #/schedule/15/add/magic-show -> ["schedule","15","add","magic-show"] */
@@ -1079,6 +1128,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   app.classList.toggle("is-detail", detail);
   app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu" || mapVendor !== null || mapEventRoute !== null);
   app.classList.toggle("is-route", mapVendor !== null || mapEventRoute !== null);
+  app.classList.toggle("is-employee", id === "employee");
 
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
@@ -1120,9 +1170,10 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-search") renderFoodSearch();
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
+  if (id === "employee") buildEmployeeHome();
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
-  document.querySelectorAll(".nav-item").forEach(a => {
+  document.querySelectorAll("#bottom-nav .nav-item").forEach(a => {
     if (a.dataset.nav === id) a.setAttribute("aria-current", "page");   /* Schedule stays highlighted */
     else a.removeAttribute("aria-current");
   });
@@ -1138,6 +1189,13 @@ function showPage(id, arg = null, sub = null, item = null) {
 function renderRoute() {
   closeModals();
   setFilterMenu(false);
+
+  if (currentPage() !== "login") resetLoginForm();   /* leaving the login page clears it */
+
+  if (currentPage() === "employee" && !employee) {   /* not logged in: go to the login page */
+    location.replace("#/login");
+    return;
+  }
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
@@ -1466,8 +1524,21 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { closeModals(); setFilterMenu(false); closeMapOverlays(); }
 });
 
-/* Login form: no real login yet, so just stop the page from reloading. */
-document.getElementById("login-form").addEventListener("submit", e => e.preventDefault());
+document.getElementById("login-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+  const found = EMPLOYEES.find(x => x.username === username && x.password === password);
+
+  if (found) {
+    employee = found;
+    location.hash = "#/employee";            /* renderRoute then clears the form */
+  } else {
+    setLoginError(true);
+    document.getElementById("login-password").value = "";
+    document.getElementById("login-username").focus();
+  }
+});
 
 window.addEventListener("hashchange", renderRoute);
 
@@ -1477,6 +1548,7 @@ document.getElementById("food-search-input").addEventListener("input", e => {
 });
 
 buildNav();
+buildEmployeeNav();
 buildFood();
 buildEvents();
 buildAddEventList();

@@ -1669,4 +1669,73 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .menu-img { display: block; width: 100%; height: auto; }
 
+/* ===== Login error state ===== */
+.login-error { margin: 0 0 22px; font-size: 14px; line-height: 1.35; color: var(--red); }
+.login-form input.is-invalid { border-color: var(--red); }
+
+/* ===== Employee home ===== */
+.emp-body { padding: 36px 16px 24px; }
+.emp-welcome { margin: 0 0 28px; font-size: 24px; font-weight: 400; color: var(--muted); }
+
+.emp-search { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 0 4px; }
+.emp-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 16px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.emp-search-btn {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.emp-search-btn svg { width: 24px; height: 24px; }
+
+.emp-date { margin: 0 0 10px; font-size: 14px; font-weight: 500; }
+.emp-heading { margin: 0 0 14px; font-size: 24px; font-weight: 700; }
+
+.emp-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.emp-event {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 5px 20px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 12px 14px 16px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+.emp-event:active { background: #f4f4f4; }
+.emp-event-text { display: grid; gap: 8px; }
+.emp-event-text strong { font-size: 17px; font-weight: 700; }
+.emp-event-desc { font-size: 13px; line-height: 1.4; }
+.emp-event-time { font-size: 12px; font-weight: 600; }
+.emp-event-bar { align-self: stretch; margin-block: 4px; background: #f01010; border-radius: 3px; }
+.emp-event-chev { width: 18px; height: 18px; }
+
+/* ===== Employee bottom navigation (Home, Events, Vendors, Tickets) ===== */
+.employee-nav { display: none; grid-template-columns: repeat(4, 1fr); }
+.app.is-employee .employee-nav { display: grid; }
+.app.is-employee #bottom-nav { display: none; }
+
+/* The employee tabs are buttons, so remove the default button look
+   (:where keeps the blue highlight on the active tab working) */
+.employee-nav :where(.nav-item) { background: none; }
+.employee-nav .nav-item { padding: 0; border-top: 0; border-left: 0; border-bottom: 0; }
+
+/* Inline SVG icons (Vendors, Tickets) take the tab's colour: red, black when active */
+.nav-icon svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

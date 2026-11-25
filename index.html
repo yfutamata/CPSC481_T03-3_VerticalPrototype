@@ -200,15 +200,35 @@
       <!-- EMPLOYEE LOGIN -->
       <section class="page" id="page-login" data-page="login" aria-label="Employee login">
         <form class="login-form" id="login-form" novalidate>
+          <p class="login-error" id="login-error" role="alert" hidden>invalid username or password, please try again or visit calgarystampede.com/contact for assistance</p>
+
           <label for="login-username">Username</label>
-          <input id="login-username" name="username" type="text" autocomplete="username">
+          <input id="login-username" name="username" type="text" autocomplete="username" aria-describedby="login-error">
 
           <label for="login-password">Password</label>
-          <input id="login-password" name="password" type="password" autocomplete="current-password">
+          <input id="login-password" name="password" type="password" autocomplete="current-password" aria-describedby="login-error">
 
           <button class="link-btn" type="button" id="forgot-password">Forgot password?</button>
           <button class="primary-btn" type="submit">Login</button>
         </form>
+      </section>
+
+      <!-- EMPLOYEE HOME (shown after a successful employee login) -->
+      <section class="page" id="page-employee" data-page="employee" aria-label="Employee home">
+        <div class="emp-body">
+          <h2 class="emp-welcome">Welcome <span id="emp-name"></span>!</h2>
+
+          <div class="emp-search">
+            <input type="search" placeholder="" aria-label="Search events" autocomplete="off">
+            <button class="emp-search-btn" type="button" aria-label="Search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+            </button>
+          </div>
+
+          <p class="emp-date">Friday, July 12</p>
+          <h2 class="emp-heading">Upcoming Events</h2>
+          <ul class="emp-events" id="emp-events"></ul>
+        </div>
       </section>
 
       <!-- SETTINGS -->
@@ -230,6 +250,8 @@
 
     <!-- ===== Bottom navigation ===== -->
     <nav class="bottom-nav" aria-label="Main navigation" id="bottom-nav"></nav>
+
+    <nav class="bottom-nav employee-nav" aria-label="Employee navigation" id="employee-nav"></nav>
 
     <!-- ===== Time conflict popup (opened by app.js) ===== -->
     <div class="modal-backdrop" id="conflict-modal">
