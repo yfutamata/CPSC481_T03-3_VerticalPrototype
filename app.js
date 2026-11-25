@@ -258,28 +258,22 @@ function eventBlocks(events, showNames, hour, layout) {
   }).join("")}</div>`;
 }
 
-let scheduleWeekOffset = 0;
+let schedulePage = 0;
 
-function scheduleWeek(offset) {
-  // Anchor to the prototype's Monday, July 13; UTC avoids daylight-saving shifts.
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(Date.UTC(2026, 6, 13 + offset * 7 + i));
-    return {
-      name: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i],
-      date: date.getUTCDate(),
-      label: date.toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" }),
-      available: date.getUTCFullYear() === 2026 && date.getUTCMonth() === 6 && CALENDAR.days.some(d => d.date === date.getUTCDate()),
-    };
-  });
+function scheduleDays(page) {
+  return CALENDAR.days.slice(page * 5, page * 5 + 5).map(d => ({ ...d, available: true }));
 }
 
 function buildCalendar(selectedDay = null) {
   const { days, hours } = CALENDAR;
-  const week = scheduleWeek(scheduleWeekOffset);
-  const shownDays = selectedDay === null ? week : days.filter(d => d.date === selectedDay).map(d => ({ ...d, available: true }));
+  if (selectedDay !== null) schedulePage = Math.floor(days.findIndex(d => d.date === selectedDay) / 5);
+  const period = scheduleDays(schedulePage);
+  const shownDays = selectedDay === null ? period : days.filter(d => d.date === selectedDay).map(d => ({ ...d, available: true }));
   const layouts = new Map(shownDays.filter(d => d.available).map(d => [d.date, eventLanes(d.date)]));
-  document.getElementById("schedule-heading").textContent = selectedDay === null ? `${week[0].label}–${week[6].label}` : `${shownDays[0].name}, July ${selectedDay}`;
+  document.getElementById("schedule-heading").textContent = selectedDay === null ? `Schedule: July ${period[0].date}–${period[period.length - 1].date}` : `Schedule: ${shownDays[0].name}, July ${selectedDay}`;
   document.getElementById("week-controls").hidden = selectedDay !== null;
+  document.querySelector('[data-schedule-step="-1"]').disabled = schedulePage === 0;
+  document.querySelector('[data-schedule-step="1"]').disabled = schedulePage === 1;
 
   const head = `<thead><tr><th class="corner" scope="col">C<br>S</th>${
     shownDays.map(d => {
@@ -1168,6 +1162,27 @@ function currentSub()  { return routeParts()[2] || null; }
 function currentItem() { return routeParts()[3] || null; }
 
 const DAY_VIEW_DAYS = CALENDAR.days.map(d => String(d.date));
+const scheduleOrigins = new Map();
+let lastRenderedRoute = null;
+
+function rememberScheduleOrigin(destination, origin) {
+  if (!origin || destination === origin) return;
+  const path = destination.split("?")[0];
+  const fromPath = origin.split("?")[0];
+  const dayRoute = /^schedule\/\d+$/;
+  const listRoute = /^schedule\/\d+\/add$/;
+  const detailRoute = /^schedule\/\d+\/add\/[^/]+$/;
+  if (listRoute.test(path) && path === fromPath && scheduleOrigins.has(origin)) {
+    scheduleOrigins.set(destination, scheduleOrigins.get(origin));
+    return;
+  }
+  // Only record entry from a parent screen, not a return from deeper details or the map.
+  if ((dayRoute.test(path) && fromPath === "schedule") ||
+      (listRoute.test(path) && (fromPath === "schedule" || dayRoute.test(fromPath))) ||
+      (detailRoute.test(path) && (fromPath === "events" || listRoute.test(fromPath) || dayRoute.test(fromPath)))) {
+    scheduleOrigins.set(destination, origin);
+  }
+}
 
 function selectedSlotHour() {
   const value = new URLSearchParams(location.hash.split("?")[1] || "").get("hour");
@@ -1234,6 +1249,13 @@ function showPage(id, arg = null, sub = null, item = null) {
     back.dataset.go = "schedule";
     back.setAttribute("aria-label", "Back to full schedule");
   }
+  if (day !== null) {
+    const origin = scheduleOrigins.get(location.hash.replace(/^#\//, ""));
+    if (origin) {
+      back.dataset.go = origin;
+      back.setAttribute("aria-label", origin === "events" ? "Back to events" : origin === "schedule" ? "Back to full schedule" : "Back to previous view");
+    }
+  }
 
   document.getElementById("topbar-title").textContent =
     isSub ? SUBPAGES[id] : foodCategory ? foodCategory.name : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
@@ -1262,15 +1284,18 @@ function showPage(id, arg = null, sub = null, item = null) {
 }
 
 function renderRoute() {
+  const destination = location.hash.replace(/^#\//, "") || DEFAULT_PAGE;
+  rememberScheduleOrigin(destination, lastRenderedRoute);
+  lastRenderedRoute = destination;
   closeModals();
   closeFoodFilterMenus();
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
 document.addEventListener("click", e => {
-  const weekArrow = e.target.closest("[data-week-step]");
-  if (weekArrow) {
-    scheduleWeekOffset += Number(weekArrow.dataset.weekStep);
+  const scheduleArrow = e.target.closest("[data-schedule-step]");
+  if (scheduleArrow) {
+    schedulePage = Math.max(0, Math.min(1, schedulePage + Number(scheduleArrow.dataset.scheduleStep)));
     buildCalendar();
     return;
   }

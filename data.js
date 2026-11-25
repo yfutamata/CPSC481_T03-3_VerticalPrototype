@@ -33,9 +33,13 @@ const EVENTS = [
 ];
 
 const CALENDAR = {
+  // Ten prototype dates, preserving the July 15 walkthrough (not official festival dates).
   days: [
-    { name: "Mon", date: 13 }, { name: "Tue", date: 14 },
-    { name: "Wed", date: 15 }, { name: "Thu", date: 16 },
+    { name: "Fri", date: 10 }, { name: "Sat", date: 11 },
+    { name: "Sun", date: 12 }, { name: "Mon", date: 13 },
+    { name: "Tue", date: 14 }, { name: "Wed", date: 15 },
+    { name: "Thu", date: 16 }, { name: "Fri", date: 17 },
+    { name: "Sat", date: 18 }, { name: "Sun", date: 19 },
   ],
   hours: ["9am", "10am", "11am", "12pm", "1pm", "2pm", "3pm", "4pm"],
 };

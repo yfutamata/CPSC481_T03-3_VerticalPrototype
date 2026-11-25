@@ -12,6 +12,8 @@ function fixture(saved = null) {
   vm.runInContext(read('data.js'), context);
   // Calendar helpers have no browser dependencies; stop before map initialization.
   vm.runInContext(read('app.js').split('/* ===== Interactive Calgary Stampede Park Map')[0], context);
+  const navigation = read('app.js');
+  vm.runInContext(navigation.slice(navigation.indexOf('const DAY_VIEW_DAYS'), navigation.indexOf('function selectedSlotHour')), context);
   vm.runInContext(read('map-data.js'), context);
   return expression => vm.runInContext(expression, context);
 }
@@ -62,13 +64,29 @@ test('overview blocks show event titles rather than emojis', () => {
   assert.match(html, /aria-label="Magic Show, July 15/);
 });
 
-test('week browsing handles month boundaries without repeating prototype events', () => {
+test('festival browsing contains exactly ten dates on two five-day pages', () => {
   const run = fixture();
-  assert.equal(run('scheduleWeek(0).map(d => d.date).join(",")'), '13,14,15,16,17,18,19');
-  assert.equal(run('scheduleWeek(-1).map(d => d.date).join(",")'), '6,7,8,9,10,11,12');
-  assert.equal(run('scheduleWeek(2).map(d => d.date).join(",")'), '27,28,29,30,31,1,2');
-  assert.equal(run('scheduleWeek(0).filter(d => d.available).length'), 4);
-  assert.equal(run('scheduleWeek(1).some(d => d.available)'), false);
+  assert.equal(run('CALENDAR.days.length'), 10);
+  assert.equal(run('scheduleDays(0).map(d => d.date).join(",")'), '10,11,12,13,14');
+  assert.equal(run('scheduleDays(1).map(d => d.date).join(",")'), '15,16,17,18,19');
+  assert.equal(run('scheduleDays(2).length'), 0);
+  assert.equal(run('new Set([...scheduleDays(0), ...scheduleDays(1)].map(d => d.date)).size'), 10);
+});
+
+test('schedule back destinations preserve the entry screen and time-slot filter', () => {
+  const run = fixture();
+  run('rememberScheduleOrigin("schedule/15/add/magic-show", "events")');
+  assert.equal(run('scheduleOrigins.get("schedule/15/add/magic-show")'), 'events');
+  run('rememberScheduleOrigin("schedule/15/add?hour=10", "schedule")');
+  assert.equal(run('scheduleOrigins.get("schedule/15/add?hour=10")'), 'schedule');
+  run('rememberScheduleOrigin("schedule/15/add/magic-show?hour=10", "schedule/15/add?hour=10")');
+  assert.equal(run('scheduleOrigins.get("schedule/15/add/magic-show?hour=10")'), 'schedule/15/add?hour=10');
+  run('rememberScheduleOrigin("schedule/15/add?hour=10", "schedule/15/add/magic-show?hour=10")');
+  assert.equal(run('scheduleOrigins.get("schedule/15/add?hour=10")'), 'schedule');
+  run('rememberScheduleOrigin("schedule/15/add", "schedule/15/add?hour=10")');
+  assert.equal(run('scheduleOrigins.get("schedule/15/add")'), 'schedule');
+  run('rememberScheduleOrigin("schedule/15", "schedule")');
+  assert.equal(run('scheduleOrigins.get("schedule/15")'), 'schedule');
 });
 
 test('walkthrough events and the 2pm FUNtier visit are available on July 15', () => {

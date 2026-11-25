@@ -6,7 +6,8 @@ Serve this directory with `python3 -m http.server 8000`, then open http://localh
 
 ## Schedule prototype
 
-- Select any displayed day (July 13–16) to see its itinerary. Use the back arrow to return to the overview.
+- The ten prototype dates (July 10–19, not official festival dates) are split into July 10–14 and July 15–19. Use the title's arrows to switch between these two five-day pages.
+- Select any displayed day to see its itinerary. Use the back arrow to return to that day's five-day page.
 - Select a coloured event for its details, **Get Directions**, or **Delete event**.
 - Select **+** in an hour to browse showings available then, or **Add Event** to browse the whole day. Events keep their advertised times; selecting a slot does not move a show.
 - Preview an event, then choose **Add to Schedule**. If times overlap, choose **Replace**, **Keep both**, or close the dialog to cancel. Overlapping events have separate clickable columns.

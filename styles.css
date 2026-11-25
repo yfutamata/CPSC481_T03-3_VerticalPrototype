@@ -335,6 +335,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .week-controls[hidden] { display: none; }
 .week-arrow { display: grid; place-items: center; width: 34px; height: 36px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
 .week-arrow:hover { background: #eee; }
+.week-arrow:disabled { opacity: .35; cursor: default; background: #fff; }
 .week-arrow svg { width: 20px; height: 20px; }
 .day-btn:disabled { cursor: default; color: var(--muted); }
 .day-btn:disabled:hover { background: transparent; }
