@@ -16,8 +16,8 @@ const TOPBAR = {
   </button>`,
   food:   () => `<button class="icon-btn" type="button" data-go="food/search" aria-label="Search food">${ICONS.search}</button>`,
   "food-search": () => "",
-  events: () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
-  "add-event": () => `<button class="icon-btn" type="button" aria-label="Search events">${ICONS.search}</button>`,
+  events: () => "",
+  "add-event": () => "",
   schedule: () => "",
   map:      () => "",
 };
@@ -90,29 +90,85 @@ function buildEmployeeHome() {
 
 function buildFood() {
   document.getElementById("category-grid").innerHTML = FOOD_CATEGORIES.map(c => `
-    <button class="category-card" type="button" data-category="${c.id}">
+    <button class="category-card" type="button" data-go="food/category/${c.id}">
       <span class="emoji" aria-hidden="true">${c.emoji}</span>${c.name}
     </button>`).join("");
+  renderFoodPage(null);
 }
 
-function buildEvents() {
-  document.getElementById("event-list").innerHTML = EVENTS.map(e => `
-    <li>
-      <button class="event-card" type="button" data-event="${e.id}">
-        <span class="event-thumb" aria-hidden="true">🐎</span>
-        <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.place}</span></span>
-      </button>
-    </li>`).join("");
+function renderFoodPage(category) {
+  const categoriesView = document.getElementById("food-categories-view");
+  const categoryView = document.getElementById("food-category-view");
+  categoriesView.hidden = Boolean(category);
+  categoryView.hidden = !category;
+
+  if (category) {
+    document.getElementById("food-category-title").textContent = `${category.emoji} ${category.name}`;
+    const items = FOOD_ITEMS.filter(item => item.category === category.id && matchesFood(item, false));
+    document.getElementById("food-category-list").innerHTML = items.length
+      ? items.map(item => {
+        const tag = item.photos ? "button" : "article";
+        const action = item.photos ? `type="button" data-go="food/search/${item.id}"` : "";
+        return `
+        <li>
+          <${tag} class="event-card" ${action}>
+            <span class="event-thumb" aria-hidden="true">${item.emoji}</span>
+            <span class="event-text"><strong>${item.name}</strong><span>${item.tags.join(" • ")}</span></span>
+          </${tag}>
+        </li>`;
+      }).join("")
+      : `<li class="empty-state">No places match these filters.</li>`;
+  }
+
+  renderFoodFilters("food-filter-dropdown", "food-filter-chips");
 }
 
-function buildAddEventList() {
-  document.getElementById("add-event-list").innerHTML = WED15_EVENTS.map(e => `
+let eventQuery = "";
+let kidsOnly = false;
+
+function buildEventList(target, day, hour = null) {
+  const events = SCHEDULE_EVENTS.filter(ev => ev.day === day &&
+    (hour === null || (ev.start < hour + 1 && hour < ev.end)) &&
+    (!kidsOnly || ev.kidFriendly) &&
+    `${ev.name} ${ev.category} ${ev.location}`.toLowerCase().includes(eventQuery.toLowerCase()));
+  document.getElementById(target).innerHTML = events.map(e => `
     <li>
-      <button class="event-card" type="button" data-event="${e.id}" data-go="schedule/15/add/${e.id}">
+      <button class="event-card" type="button" data-go="schedule/${day}/add/${e.id}${hour === null ? "" : `?hour=${hour}`}">
         <span class="event-thumb" aria-hidden="true">${e.emoji}</span>
-        <span class="event-text"><strong>${e.name}</strong><span>${e.category} • ${e.location || "Location TBD"}</span></span>
+        <span class="event-text"><strong>${e.name}</strong><span>${formatHour(e.start)}–${formatHour(e.end)}${schedule.includes(e.id) ? " • ✓ Scheduled" : ""}<br>${e.category} • ${e.location}</span><span>View details →</span></span>
       </button>
-    </li>`).join("");
+    </li>`).join("") || '<li class="empty-state">No events match. Try another time or clear your filters.</li>';
+}
+
+/* Home page highlights are sourced from event listings attached to map venues. */
+function buildLiveEvents() {
+  const featuredIds = ["stampede-rodeo", "coke-afternoon", "dog-bowl", "concert"];
+  const liveEvents = featuredIds.map(id => {
+    for (const place of MAP_DATA.places) {
+      const event = (place.events || []).find(item => item.id === id);
+      if (event) return { ...event, place };
+    }
+    return null;
+  }).filter(Boolean);
+
+  document.getElementById("live-events").innerHTML = liveEvents.map(({ title, time, category, place }) => `
+    <a class="live-event-card" href="#/map" aria-label="${title}, ${place.title}, ${time}">
+      ${place.image ? `<img class="live-event-image" src="${place.image}" alt="" loading="lazy">` : `<span class="live-event-image live-event-image--fallback" aria-hidden="true">🎪</span>`}
+      <span class="live-event-content">
+        <span class="live-event-status"><span class="live-dot" aria-hidden="true"></span>On the map</span>
+        <strong>${title}</strong>
+        <span>${place.title}</span>
+        <span class="live-event-meta">${time} · ${category}</span>
+      </span>
+    </a>`).join("");
+}
+
+function buildEvents() { buildEventList("event-list", 15); }
+function buildAddEventList(day = 15, hour = null) {
+  document.getElementById("add-event-date").textContent = `July ${day}${hour === null ? "" : ` • ${formatHour(hour)}–${formatHour(hour + 1)}`}`;
+  document.getElementById("show-all-times").hidden = hour === null;
+  document.getElementById("show-all-times").dataset.go = `schedule/${day}/add`;
+  buildEventList("add-event-list", day, hour);
 }
 
 function buildEventDetail(ev) {
@@ -123,10 +179,11 @@ function buildEventDetail(ev) {
       <p class="detail-field"><span class="detail-label">Date and time:</span> ${ev.dateTime}</p>
       <p class="detail-field"><span class="detail-label">Location:</span> ${ev.location}</p>
       <p class="detail-field"><span class="detail-label">Entry Fee:</span> ${ev.fee}</p>
+      ${ev.openingHours ? `<p class="detail-field">${ev.openingHours}</p>` : ""}
     </div>
     <div class="detail-actions">
       <button class="detail-btn" type="button" data-action="directions">Get Directions</button>
-      <button class="detail-btn" type="button" data-action="add-to-schedule">Add to Schedule</button>
+      <button class="detail-btn" type="button" data-action="add-to-schedule">${schedule.includes(ev.id) ? "View in Schedule" : "Add to Schedule"}</button>
     </div>`;
 }
 
@@ -136,9 +193,9 @@ const SCHEDULE_KEY = "stampede-schedule";
 function loadSchedule() {
   try {
     const saved = JSON.parse(localStorage.getItem(SCHEDULE_KEY));
-    return Array.isArray(saved) ? saved.filter(id => WED15_EVENTS.some(e => e.id === id)) : [];
+    return Array.isArray(saved) ? [...new Set(saved)].filter(id => SCHEDULE_EVENTS.some(e => e.id === id)) : [...DEFAULT_SCHEDULE];
   } catch {
-    return [];
+    return [...DEFAULT_SCHEDULE];
   }
 }
 function saveSchedule() {
@@ -147,7 +204,7 @@ function saveSchedule() {
 
 let schedule = loadSchedule();
 
-const eventById = id => WED15_EVENTS.find(e => e.id === id);
+const eventById = id => SCHEDULE_EVENTS.find(e => e.id === id);
 const overlaps  = (a, b) => a.start < b.end && b.start < a.end;
 const scheduledOn = day => schedule.map(eventById).filter(ev => ev && ev.day === day);
 
@@ -181,9 +238,8 @@ let viewing = null;   /* the event shown in the event popup */
 
 function openConflictModal(ev, conflicts) {
   pending = { ev, conflicts };
-  const names = conflicts.map(c => c.name).join(" and ");
   document.getElementById("conflict-text").textContent =
-    `${ev.name}'s time conflicts with ${names}, replace ${names} with ${ev.name}?`;
+    `${ev.name} (${formatHour(ev.start)}–${formatHour(ev.end)}) overlaps ${conflicts.map(c => `${c.name} (${formatHour(c.start)}–${formatHour(c.end)})`).join(" and ")}. Replace the overlapping events, keep all of them, or close to cancel.`;
   document.getElementById("conflict-modal").classList.add("is-open");
   document.getElementById("conflict-keep").focus();   /* the safe choice is focused first */
 }
@@ -213,55 +269,77 @@ function deleteEvent(ev) {
   renderRoute();   /* closes the popup and redraws the calendar */
 }
 
-/* Hard-stop gradient so 2+ events in one cell show side by side */
-function fillStyle(colours) {
-  if (!colours || colours.length === 0) return "";
-  if (colours.length === 1) return `background:${colours[0]}`;
-  const n = colours.length;
-  const stops = colours.map((c, i) => `${c} ${i * 100 / n}% ${(i + 1) * 100 / n}%`).join(",");
-  return `background:linear-gradient(to right,${stops})`;
+/* Assign a stable column to every overlapping appointment. */
+function eventLanes(day) {
+  const lanes = new Map();
+  const counts = new Map();
+  const sorted = scheduledOn(day).sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id));
+  let group = [], groupEnd = -Infinity;
+  const assign = () => {
+    const ends = [];
+    group.forEach(ev => {
+      let lane = ends.findIndex(end => end <= ev.start);
+      if (lane === -1) lane = ends.length;
+      ends[lane] = ev.end;
+      lanes.set(ev.id, lane);
+    });
+    group.forEach(ev => counts.set(ev.id, ends.length));
+  };
+  sorted.forEach(ev => {
+    if (ev.start >= groupEnd) { assign(); group = []; }
+    group.push(ev);
+    groupEnd = Math.max(...group.map(event => event.end));
+  });
+  assign();
+  return { lanes, counts };
 }
 
-/* The coloured, clickable blocks for events in one cell */
-function eventBlocks(events, showNames) {
-  return `<div class="slot-events">${events.map(ev =>
-    `<button class="slot-event" type="button" data-event-id="${ev.id}" ` +
-    `aria-label="${ev.name}, ${ev.dateTime}" style="background:${ev.colour}">` +
-    `${showNames ? ev.name : ""}</button>`).join("")}</div>`;
+/* Stable lanes and fractional heights keep overlapping/half-hour showings separate. */
+function eventBlocks(events, showNames, hour, layout) {
+  return `<div class="slot-events">${events.map(ev => {
+    const top = Math.max(0, ev.start - hour) * 100;
+    const height = (Math.min(hour + 1, ev.end) - Math.max(hour, ev.start)) * 100;
+    const count = layout.counts.get(ev.id);
+    return `<button class="slot-event${showNames ? "" : " is-compact"}" type="button" data-event-id="${ev.id}" ` +
+      `aria-label="${ev.name}, ${ev.dateTime}" title="${ev.name}, ${ev.dateTime}" ` +
+      `style="background:${ev.colour};left:${layout.lanes.get(ev.id) * 100 / count}%;width:${100 / count}%;top:${top}%;height:${height}%">` +
+      `<span class="slot-event-title">${ev.name}</span></button>`;
+  }).join("")}</div>`;
+}
+
+let schedulePage = 0;
+
+function scheduleDays(page) {
+  return CALENDAR.days.slice(page * 5, page * 5 + 5).map(d => ({ ...d, available: true }));
 }
 
 function buildCalendar(selectedDay = null) {
-  const { days, hours, entries } = CALENDAR;
+  const { days, hours } = CALENDAR;
+  if (selectedDay !== null) schedulePage = Math.floor(days.findIndex(d => d.date === selectedDay) / 5);
+  const period = scheduleDays(schedulePage);
+  const shownDays = selectedDay === null ? period : days.filter(d => d.date === selectedDay).map(d => ({ ...d, available: true }));
+  const layouts = new Map(shownDays.filter(d => d.available).map(d => [d.date, eventLanes(d.date)]));
+  document.getElementById("schedule-heading").textContent = selectedDay === null ? `Schedule: July ${period[0].date}–${period[period.length - 1].date}` : `Schedule: ${shownDays[0].name}, July ${selectedDay}`;
+  document.getElementById("week-controls").hidden = selectedDay !== null;
+  document.querySelector('[data-schedule-step="-1"]').disabled = schedulePage === 0;
+  document.querySelector('[data-schedule-step="1"]').disabled = schedulePage === 1;
 
   const head = `<thead><tr><th class="corner" scope="col">C<br>S</th>${
-    days.map(d => {
+    shownDays.map(d => {
       const selected = d.date === selectedDay;
       return `<th scope="col"${selected ? ' class="is-selected"' : ""}>` +
-        `<button class="day-btn" type="button" data-day="${d.date}"${selected ? ' aria-current="date"' : ""}>` +
+        `<button class="day-btn" type="button" data-day="${d.date}"${!d.available ? ' disabled title="No prototype events on this date"' : ""}${selected ? ' aria-current="date"' : ""}>` +
         `${d.name}<small>${d.date}</small></button></th>`;
     }).join("")}</tr></thead>`;
 
-  let body;
-  if (selectedDay === null) {
-    /* Full view: all days side by side. Added events are colour blocks (names don't fit). */
-    body = hours.map((h, hi) => `<tr><td class="hour">${h}</td>${
-      days.map((d, di) => {
-        const hour = START_HOUR + hi;
-        const here = scheduledOn(d.date).filter(ev => ev.start <= hour && hour < ev.end);
-        if (here.length) return `<td class="slot">${eventBlocks(here, false)}</td>`;
-        return `<td class="slot" style="${fillStyle(entries[`${di},${hi}`])}"></td>`;
-      }).join("")}</tr>`).join("");
-  } else {
-    /* Day view: one wide slot per hour, with the event names inside */
-    body = hours.map((h, hi) => {
-      const hour = START_HOUR + hi;
-      const here = scheduledOn(selectedDay).filter(ev => ev.start <= hour && hour < ev.end);
-      return `<tr><td class="hour">${h}</td>` +
-        `<td class="slot" colspan="${days.length}" data-day="${selectedDay}" data-hour="${hour}">` +
-        (here.length ? eventBlocks(here, true) : "") +
-        `</td></tr>`;
-    }).join("");
-  }
+  const body = hours.map((h, hi) => `<tr><th class="hour" scope="row">${h}</th>${shownDays.map(d => {
+    const hour = START_HOUR + hi;
+    if (!d.available) return '<td class="slot"></td>';
+    const here = scheduledOn(d.date).filter(ev => ev.start < hour + 1 && hour < ev.end);
+    return `<td class="slot">` +
+      `<button class="slot-add${here.length ? " has-events" : ""}" type="button" data-go="schedule/${d.date}/add?hour=${hour}" aria-label="Add event on July ${d.date} at ${formatHour(hour)}">+</button>` +
+      eventBlocks(here, selectedDay !== null, hour, layouts.get(d.date)) + `</td>`;
+  }).join("")}</tr>`).join("");
 
   document.getElementById("calendar").innerHTML = head + `<tbody>${body}</tbody>`;
 }
@@ -1025,10 +1103,10 @@ function onMapPageShown(mapVendor, sub, mapEventRoute) {
 let foodQuery = "";
 let foodFilters = [];   /* active filters, e.g. ["Nut Free"] */
 
-function matchesFood(item) {
+function matchesFood(item, includeQuery = true) {
   const q = foodQuery.trim().toLowerCase();
   const text = [item.name, ...item.tags].join(" ").toLowerCase();
-  return (!q || text.includes(q)) && foodFilters.every(f => item.tags.includes(f));
+  return (!includeQuery || !q || text.includes(q)) && foodFilters.every(f => item.tags.includes(f));
 }
 
 function toggleFoodFilter(filter) {
@@ -1036,36 +1114,59 @@ function toggleFoodFilter(filter) {
     ? foodFilters.filter(f => f !== filter)
     : [...foodFilters, filter];
   renderFoodSearch();
+  renderFoodPage(currentFoodCategory());
 }
 
-function setFilterMenu(open) {
-  document.getElementById("filter-dropdown").hidden = !open;
-  document.getElementById("filter-toggle").setAttribute("aria-expanded", String(open));
-}
-
-function renderFoodSearch() {
-  document.getElementById("applied-chips").innerHTML = foodFilters.length
+function renderFoodFilters(dropdownId, chipsId) {
+  const dropdown = document.getElementById(dropdownId);
+  const chips = document.getElementById(chipsId);
+  chips.innerHTML = foodFilters.length
     ? foodFilters.map(f => `
         <button class="chip" type="button" data-remove-filter="${f}" aria-label="Remove ${f} filter">
           <span aria-hidden="true">✕</span> ${f}
         </button>`).join("")
     : `<span class="muted">None</span>`;
 
-  document.getElementById("filter-dropdown").innerHTML = FOOD_FILTERS.map(f => {
+  dropdown.innerHTML = FOOD_FILTERS.map(f => {
     const on = foodFilters.includes(f);
     return `<li><button class="filter-option" type="button" data-toggle-filter="${f}" aria-pressed="${on}">
       <span class="check" aria-hidden="true">${on ? "✓" : ""}</span>${f}</button></li>`;
   }).join("");
+}
+
+function setFilterMenu(open, menu) {
+  const dropdown = menu.querySelector(".filter-dropdown");
+  dropdown.hidden = !open;
+  menu.querySelector(".filter-toggle").setAttribute("aria-expanded", String(open));
+}
+
+function closeFoodFilterMenus() {
+  document.querySelectorAll(".filter-menu").forEach(menu => setFilterMenu(false, menu));
+}
+
+function currentFoodCategory() {
+  const parts = routeParts();
+  return parts[0] === "food" && parts[1] === "category"
+    ? FOOD_CATEGORIES.find(category => category.id === parts[2]) || null
+    : null;
+}
+
+function renderFoodSearch() {
+  renderFoodFilters("filter-dropdown", "applied-chips");
 
   const items = FOOD_ITEMS.filter(matchesFood);
   document.getElementById("food-list").innerHTML = items.length
-      ? items.map(i => `
+      ? items.map(i => {
+        const tag = i.photos ? "button" : "article";
+        const action = i.photos ? `type="button" data-go="food/search/${i.id}"` : "";
+        return `
         <li>
-          <button class="event-card" type="button" ${i.photos ? `data-go="food/search/${i.id}"` : ""}>
+          <${tag} class="event-card" ${action}>
             <span class="event-thumb" aria-hidden="true">${i.emoji}</span>
             <span class="event-text"><strong>${i.name}</strong><span>${i.tags.join(" • ")}</span></span>
-          </button>
-        </li>`).join("")
+          </${tag}>
+        </li>`;
+      }).join("")
     : `<li class="empty-state">No items match your search.</li>`;
 }
 
@@ -1078,8 +1179,10 @@ function buildVendorPage(v) {
       <button class="grey-btn" type="button" data-action="more-photos">See more Photos</button>
       <button class="grey-btn" type="button" data-go="food/search/${v.id}/menu">Checkout Menu</button>
     </div>
-    <img class="vendor-featured" src="images/Featured_items.svg"
-         alt="Featured items: Loaded fries, Allerton Poutine, Stampede milkshake, Tomato Burger. Prices not yet listed.">
+    <section class="featured-prices" aria-label="Featured items with sample prices">
+      <h2>Featured items · sample prices</h2>
+      <ul>${FEATURED_ITEMS.map(item => `<li><span>${item.name}</span><strong>${item.price}</strong></li>`).join("")}</ul>
+    </section>
     <button class="get-directions-btn" type="button" data-go="map/${v.id}/vendor">Get Directions</button>`;
 }
 
@@ -1097,7 +1200,7 @@ const DEFAULT_PAGE = "home";
 
 /* The route is split on "/": #/schedule/15/add/magic-show -> ["schedule","15","add","magic-show"] */
 function routeParts() {
-  return location.hash.replace(/^#\//, "").split("/");
+  return location.hash.replace(/^#\//, "").split("?")[0].split("/");
 }
 function currentPage() {
   const id = routeParts()[0];
@@ -1107,15 +1210,45 @@ function currentArg()  { return routeParts()[1] || null; }
 function currentSub()  { return routeParts()[2] || null; }
 function currentItem() { return routeParts()[3] || null; }
 
-const DAY_VIEW_DAYS = ["15"];   /* only Wednesday 15 has a day view so far */
+const DAY_VIEW_DAYS = CALENDAR.days.map(d => String(d.date));
+const scheduleOrigins = new Map();
+let lastRenderedRoute = null;
+
+function rememberScheduleOrigin(destination, origin) {
+  if (!origin || destination === origin) return;
+  const path = destination.split("?")[0];
+  const fromPath = origin.split("?")[0];
+  const dayRoute = /^schedule\/\d+$/;
+  const listRoute = /^schedule\/\d+\/add$/;
+  const detailRoute = /^schedule\/\d+\/add\/[^/]+$/;
+  if (listRoute.test(path) && path === fromPath && scheduleOrigins.has(origin)) {
+    scheduleOrigins.set(destination, scheduleOrigins.get(origin));
+    return;
+  }
+  // Only record entry from a parent screen, not a return from deeper details or the map.
+  if ((dayRoute.test(path) && fromPath === "schedule") ||
+      (listRoute.test(path) && (fromPath === "schedule" || dayRoute.test(fromPath))) ||
+      (detailRoute.test(path) && (fromPath === "events" || listRoute.test(fromPath) || dayRoute.test(fromPath)))) {
+    scheduleOrigins.set(destination, origin);
+  }
+}
+
+function selectedSlotHour() {
+  const value = new URLSearchParams(location.hash.split("?")[1] || "").get("hour");
+  const hour = value === null ? null : Number(value);
+  return Number.isInteger(hour) && hour >= START_HOUR && hour < START_HOUR + CALENDAR.hours.length ? hour : null;
+}
 
 function showPage(id, arg = null, sub = null, item = null) {
   const isSub  = id in SUBPAGES;
   const day    = (id === "schedule" && DAY_VIEW_DAYS.includes(arg)) ? Number(arg) : null;
   const adding = day !== null && sub === "add";
-  const ev     = (adding && item) ? (WED15_EVENTS.find(e => e.id === item) || null) : null;
+  const ev     = (adding && item) ? (SCHEDULE_EVENTS.find(e => e.id === item && e.day === day) || null) : null;
   const detail = ev !== null;
   const foodSearch = id === "food" && arg === "search";
+  const foodCategory = id === "food" && arg === "category"
+    ? FOOD_CATEGORIES.find(category => category.id === sub) || null
+    : null;
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
   const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && i.photos) || null) : null;
   const mapEventRoute = (id === "map" && arg === "place" && sub) ? sub : null;
@@ -1127,6 +1260,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   app.classList.toggle("is-adding", adding && !detail);
   app.classList.toggle("is-detail", detail);
   app.classList.toggle("is-vendor", view === "food-search" || view === "food-vendor" || view === "food-menu" || mapVendor !== null || mapEventRoute !== null);
+  app.classList.toggle("is-category", foodCategory !== null);
   app.classList.toggle("is-route", mapVendor !== null || mapEventRoute !== null);
   app.classList.toggle("is-employee", id === "employee");
 
@@ -1139,7 +1273,8 @@ function showPage(id, arg = null, sub = null, item = null) {
     back.dataset.go = sub === "menu" ? `food/search/${mapVendor.id}/menu` : `food/search/${mapVendor.id}`;
     back.setAttribute("aria-label", sub === "menu" ? "Back to menu" : "Back to vendor page");
   } else if (mapEventRoute) {
-    const srcEvent = WED15_EVENTS.find(e => e.mapPlaceId === mapEventRoute);
+    const sourceId = new URLSearchParams(location.hash.split("?")[1] || "").get("event");
+    const srcEvent = eventById(sourceId) || WED15_EVENTS.find(e => e.mapPlaceId === mapEventRoute);
     back.dataset.go = srcEvent ? `schedule/${srcEvent.day}/add/${srcEvent.id}` : "schedule";
     back.setAttribute("aria-label", "Back to event details");
   } else if (view === "food-menu") {
@@ -1151,8 +1286,11 @@ function showPage(id, arg = null, sub = null, item = null) {
   } else if (view === "food-search") {
     back.dataset.go = "food";
     back.setAttribute("aria-label", "Back to food categories");
+  } else if (foodCategory) {
+    back.dataset.go = "food";
+    back.setAttribute("aria-label", "Back to food categories");
   } else if (detail) {
-    back.dataset.go = `schedule/${day}/add`;
+    back.dataset.go = `schedule/${day}/add${selectedSlotHour() === null ? "" : `?hour=${selectedSlotHour()}`}`;
     back.setAttribute("aria-label", "Back to the event list");
   } else if (adding) {
     back.dataset.go = `schedule/${day}`;
@@ -1161,12 +1299,22 @@ function showPage(id, arg = null, sub = null, item = null) {
     back.dataset.go = "schedule";
     back.setAttribute("aria-label", "Back to full schedule");
   }
+  if (day !== null) {
+    const origin = scheduleOrigins.get(location.hash.replace(/^#\//, ""));
+    if (origin) {
+      back.dataset.go = origin;
+      back.setAttribute("aria-label", origin === "events" ? "Back to events" : origin === "schedule" ? "Back to full schedule" : "Back to previous view");
+    }
+  }
 
   document.getElementById("topbar-title").textContent =
-    isSub ? SUBPAGES[id] : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
+    isSub ? SUBPAGES[id] : foodCategory ? foodCategory.name : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
 
   if (view === "schedule") buildCalendar(day);
+  if (view === "add-event") buildAddEventList(day, selectedSlotHour());
+  if (view === "events") buildEvents();
   if (detail) buildEventDetail(ev);
+  if (view === "food") renderFoodPage(foodCategory);
   if (view === "food-search") renderFoodSearch();
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
@@ -1177,7 +1325,7 @@ function showPage(id, arg = null, sub = null, item = null) {
     if (a.dataset.nav === id) a.setAttribute("aria-current", "page");   /* Schedule stays highlighted */
     else a.removeAttribute("aria-current");
   });
-  document.getElementById("topbar-actions").innerHTML = TOPBAR[view] ? TOPBAR[view]() : "";
+  document.getElementById("topbar-actions").innerHTML = !foodCategory && TOPBAR[view] ? TOPBAR[view]() : "";
   document.querySelector(`.page[data-page="${view}"]`).scrollTop = 0;
 
   if (view === "map") {
@@ -1187,8 +1335,10 @@ function showPage(id, arg = null, sub = null, item = null) {
 }
 
 function renderRoute() {
+  const destination = location.hash.replace(/^#\//, "") || DEFAULT_PAGE;
+  rememberScheduleOrigin(destination, lastRenderedRoute);
+  lastRenderedRoute = destination;
   closeModals();
-  setFilterMenu(false);
 
   if (currentPage() !== "login") resetLoginForm();   /* leaving the login page clears it */
 
@@ -1196,21 +1346,31 @@ function renderRoute() {
     location.replace("#/login");
     return;
   }
+  closeFoodFilterMenus();
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
 
 document.addEventListener("click", e => {
+  const scheduleArrow = e.target.closest("[data-schedule-step]");
+  if (scheduleArrow) {
+    schedulePage = Math.max(0, Math.min(1, schedulePage + Number(scheduleArrow.dataset.scheduleStep)));
+    buildCalendar();
+    return;
+  }
   const go = e.target.closest("[data-go]");
   if (go) { location.hash = "#/" + go.dataset.go; return; }
 
-  if (e.target.closest("#filter-toggle")) {
-    setFilterMenu(document.getElementById("filter-dropdown").hidden);
+  const filterToggle = e.target.closest(".filter-toggle");
+  if (filterToggle) {
+    const menu = filterToggle.closest(".filter-menu");
+    setFilterMenu(menu.querySelector(".filter-dropdown").hidden, menu);
     return;
   }
   const filterOption = e.target.closest("[data-toggle-filter]");
   if (filterOption) {
+    const menu = filterOption.closest(".filter-menu");
     toggleFoodFilter(filterOption.dataset.toggleFilter);
-    setFilterMenu(false);
+    setFilterMenu(false, menu);
     return;
   }
   const removeChip = e.target.closest("[data-remove-filter]");
@@ -1218,7 +1378,7 @@ document.addEventListener("click", e => {
     toggleFoodFilter(removeChip.dataset.removeFilter);
     return;
   }
-  if (!e.target.closest(".filter-menu")) setFilterMenu(false);   /* a click elsewhere closes the dropdown */
+  if (!e.target.closest(".filter-menu")) closeFoodFilterMenus();
 
   const dayBtn = e.target.closest(".day-btn");
   if (dayBtn && DAY_VIEW_DAYS.includes(dayBtn.dataset.day)) {
@@ -1239,7 +1399,7 @@ document.addEventListener("click", e => {
 
   if (e.target.closest('[data-action="directions"]')) {
     const ev = eventById(currentItem());
-    location.hash = (ev && ev.mapPlaceId) ? `#/map/place/${ev.mapPlaceId}` : "#/map";
+    location.hash = (ev && ev.mapPlaceId) ? `#/map/place/${ev.mapPlaceId}?event=${ev.id}` : "#/map";
     return;
   }
 
@@ -1494,6 +1654,12 @@ document.addEventListener("click", e => {
     deleteEvent(viewing);
     return;
   }
+  if (viewing && e.target.closest("#event-directions")) {
+    const ev = viewing;
+    closeModals();
+    location.hash = `#/map/place/${ev.mapPlaceId}?event=${ev.id}`;
+    return;
+  }
   if (pending && e.target.closest("#conflict-replace")) {
     const { ev, conflicts } = pending;
     closeModals();
@@ -1521,7 +1687,15 @@ document.addEventListener("change", e => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeModals(); setFilterMenu(false); closeMapOverlays(); }
+  if (e.key === "Escape") { closeModals(); closeFoodFilterMenus(); closeMapOverlays(); }
+  if (e.key === "Tab") {
+    const modal = document.querySelector(".modal-backdrop.is-open");
+    if (!modal) return;
+    const buttons = [...modal.querySelectorAll("button")];
+    const first = buttons[0], last = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
 });
 
 document.getElementById("login-form").addEventListener("submit", e => {
@@ -1539,6 +1713,18 @@ document.getElementById("login-form").addEventListener("submit", e => {
     document.getElementById("login-username").focus();
   }
 });
+document.querySelectorAll("[data-event-search]").forEach(input => input.addEventListener("input", e => {
+  eventQuery = e.target.value;
+  document.querySelectorAll("[data-event-search]").forEach(other => { other.value = eventQuery; });
+  if (currentPage() === "events") buildEvents();
+  else buildAddEventList(Number(currentArg()), selectedSlotHour());
+}));
+document.querySelectorAll("[data-kids-filter]").forEach(input => input.addEventListener("change", e => {
+  kidsOnly = e.target.checked;
+  document.querySelectorAll("[data-kids-filter]").forEach(other => { other.checked = kidsOnly; });
+  if (currentPage() === "events") buildEvents();
+  else buildAddEventList(Number(currentArg()), selectedSlotHour());
+}));
 
 window.addEventListener("hashchange", renderRoute);
 
@@ -1551,6 +1737,7 @@ buildNav();
 buildEmployeeNav();
 buildFood();
 buildEvents();
+buildLiveEvents();
 buildAddEventList();
 buildMap();
 renderRoute();

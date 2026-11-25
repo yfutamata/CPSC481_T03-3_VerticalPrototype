@@ -33,16 +33,20 @@
       <section class="page" id="page-home" data-page="home" aria-label="Home">
         <div class="welcome">Welcome</div>
         <h2 class="live-heading"><span class="live-dot" aria-hidden="true"></span>Live Events</h2>
-        <div class="live-list">
-          <div class="placeholder-img" role="img" aria-label="Live event placeholder"></div>
-          <div class="placeholder-img" role="img" aria-label="Live event placeholder"></div>
-          <div class="placeholder-img" role="img" aria-label="Live event placeholder"></div>
-        </div>
+        <div class="live-list" id="live-events" aria-live="polite"></div>
       </section>
 
       <!-- SCHEDULE -->
       <section class="page" id="page-schedule" data-page="schedule" aria-label="Schedule">
         <div class="calendar-wrap">
+          <div class="schedule-title-row">
+            <h2 class="schedule-heading" id="schedule-heading"></h2>
+            <div class="week-controls" id="week-controls" aria-label="Switch five-day page">
+              <button class="week-arrow" type="button" data-schedule-step="-1" aria-label="Previous five days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <button class="week-arrow" type="button" data-schedule-step="1" aria-label="Next five days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+          <p class="schedule-help">Tap a day to focus it, an event for details, or + to add a showing in that hour.</p>
           <div class="calendar-box">
             <table class="calendar" id="calendar"></table>
           </div>
@@ -54,10 +58,23 @@
       <section class="page" id="page-food" data-page="food" aria-label="Food">
         <div class="filter-bar">
           <span>Filters:</span>
+          <div class="filter-menu">
+            <button class="filter-toggle" type="button" id="food-filter-toggle" aria-expanded="false" aria-controls="food-filter-dropdown">
+              Choose
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+            <ul class="filter-dropdown" id="food-filter-dropdown" hidden></ul>
+          </div>
           <div class="filter-chips" id="food-filter-chips"></div>
         </div>
-        <h2 class="section-title">Categories</h2>
-        <div class="category-grid" id="category-grid"></div>
+        <div id="food-categories-view">
+          <h2 class="section-title">Categories</h2>
+          <div class="category-grid" id="category-grid"></div>
+        </div>
+        <div id="food-category-view" hidden>
+          <h2 class="section-title" id="food-category-title"></h2>
+          <ul class="event-list" id="food-category-list"></ul>
+        </div>
       </section>
 
       <!-- FOOD SEARCH (opened from the search icon on the Food page) -->
@@ -98,20 +115,18 @@
 
       <!-- EVENTS -->
       <section class="page" id="page-events" data-page="events" aria-label="Events">
-        <div class="filter-bar">
-          <span>Filters:</span>
-          <button class="chip" type="button" aria-label="Remove Rodeo filter"><span aria-hidden="true">✕</span> Rodeo</button>
-        </div>
-        <h2 class="date-title">July 15, 2027</h2>
+        <div class="search-row"><label class="search-field"><input data-event-search type="search" placeholder="Search events" aria-label="Search events"></label></div>
+        <label class="event-filter"><input data-kids-filter type="checkbox"> Kid-friendly only</label>
+        <h2 class="date-title">July 15</h2>
         <ul class="event-list" id="event-list"></ul>
       </section>
 
-      <!-- ADD EVENT (opened from the Wed 15 day view) -->
+      <!-- ADD EVENT (opened from any displayed day or time slot) -->
       <section class="page" id="page-add-event" data-page="add-event" aria-label="Add event">
-        <div class="filter-bar">
-          <span>Filters:</span>
-        </div>
-        <h2 class="date-title">July 15, 2027</h2>
+        <div class="search-row"><label class="search-field"><input data-event-search type="search" placeholder="Search events" aria-label="Search events to schedule"></label></div>
+        <label class="event-filter"><input data-kids-filter type="checkbox"> Kid-friendly only</label>
+        <h2 class="date-title" id="add-event-date"></h2>
+        <button class="show-all-times" id="show-all-times" type="button" hidden>Show all times for this day</button>
         <ul class="event-list" id="add-event-list"></ul>
       </section>
 
@@ -272,6 +287,7 @@
         <h2 class="modal-title" id="event-modal-title"></h2>
         <div id="event-modal-body"></div>
         <div class="modal-actions single">
+          <button class="modal-btn" type="button" id="event-directions">Get Directions</button>
           <button class="modal-btn primary" type="button" id="event-delete">Delete event</button>
         </div>
       </div>
