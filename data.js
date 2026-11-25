@@ -137,3 +137,27 @@ const EMPLOYEE_NAV_ITEMS = [
   { id: "tickets", label: "Tickets",
     svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v4a2 2 0 100 4v4H3v-4a2 2 0 100-4V6z"/></svg>' },
 ];
+
+const EMP_EVENTS = [
+  { id: "magic-show", title: "Magic Show",
+    description: "Join the opening procession through downtown Calgary featuring floats, marching bands, and community groups." },
+  { id: "concert", title: "Concert",
+    description: "Watch the top riders and ropers compete for the championship buckle in the evening rodeo performance." },
+  { id: "motorcycle-performance", title: "Motorcycle Performance",
+    description: "Description coming soon." },
+  { id: "dog-bowl", title: "Dog Bowl",
+    description: "Description coming soon." },
+];
+
+const EMP_TICKETS = [
+  { id: "bundle-10", name: "$10 Bundle", tickets: 14 },
+  { id: "bundle-30", name: "$30 Bundle", tickets: 58 },
+  { id: "bundle-60", name: "$60 Bundle", tickets: 136 },
+];
+
+const EMP_VENDORS = [
+  { id: "big-ts-barbeque",  name: "Big T's barbeque",  description: "Slow-smoked meats & sides",      location: "Midway • Stall M12" },
+  { id: "prairie-lemonade", name: "Prairie Lemonade",  description: "Fresh lemonade & iced drinks",   location: "Midway • Stall M18" },
+  { id: "trailside-tacos",  name: "Trailside Tacos",   description: "Tacos, bowls & fresh salsa",     location: "Food Row • Stall F04" },
+  { id: "sweet-frontier",   name: "Sweet Frontier",    description: "Mini doughnuts & sweet treats",  location: "Food Row • Stall F09" },
+];

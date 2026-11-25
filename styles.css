@@ -1817,4 +1817,102 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Inline SVG icons (Vendors, Tickets) take the tab's colour: red, black when active */
 .nav-icon svg { display: block; width: 24px; height: 24px; fill: currentColor; }
 
+/* ===== Employee tabs: Events, Tickets, Vendors ===== */
+.emp-panel { display: none; }
+.emp-panel.is-active { display: block; }
+.emp-list-panel.is-active {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 16px;
+}
+
+.emp-search-row { display: flex; gap: 10px; flex: 0 0 auto; }
+.emp-search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+.emp-search-field:focus-within { outline: 3px solid #1a5fd0; outline-offset: 2px; }
+.emp-search-field svg { flex: 0 0 auto; width: 16px; height: 16px; }
+.emp-search-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+}
+.emp-menu-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+.emp-menu-btn svg { width: 18px; height: 18px; }
+
+.emp-title-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 22px 0 14px;
+}
+.emp-title { margin: 0; font-size: 24px; font-weight: 400; }
+.emp-count { font-size: 13px; color: var(--muted); }
+
+.emp-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.emp-big-btn {
+  flex: 0 0 auto;
+  height: 48px;
+  margin-top: 12px;
+  background: var(--red);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .25);
+}
+.emp-big-btn:active { background: var(--red-dark); }
+
+/* Cards in these tabs reuse the .emp-event card from the home tab */
+.emp-event--compact .emp-event-text { gap: 4px; }
+.emp-event-meta { font-size: 11px; color: var(--muted); }
+.emp-event--edit { grid-template-columns: 1fr 5px 38px; }
+.emp-edit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #e01b1b;
+  font-size: 11px;
+  font-weight: 500;
+}
+.emp-edit svg { width: 18px; height: 18px; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

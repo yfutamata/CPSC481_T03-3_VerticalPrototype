@@ -10,7 +10,7 @@ const TOPBAR = {
   <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
-  employee: () => `
+  employee: () => currentArg() ? "" : `
   <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
@@ -45,10 +45,10 @@ function buildNav() {
     </a>`).join("");
 }
 
-/* Employee navigation: only Home does anything for now, the other tabs are placeholders */
 function buildEmployeeNav() {
   document.getElementById("employee-nav").innerHTML = EMPLOYEE_NAV_ITEMS.map(item => `
-    <button class="nav-item" type="button" data-emp-nav="${item.id}"${item.id === "home" ? ' aria-current="page"' : ""}>
+    <button class="nav-item" type="button" data-emp-nav="${item.id}"
+            data-go="${item.id === "home" ? "employee" : "employee/" + item.id}">
       <span class="nav-icon">${navIconHtml(item)}</span>
       <span class="nav-label">${item.label}</span>
     </button>`).join("");
@@ -86,6 +86,89 @@ function buildEmployeeHome() {
         <svg class="emp-event-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </li>`).join("");
+}
+
+/* ===== Employee tabs: Events, Tickets, Vendors ===== */
+const EMP_TABS = ["home", "events", "tickets", "vendors"];
+const empQuery = { events: "", tickets: "", vendors: "" };   /* what is typed in each search box */
+
+const EMP_BAR     = '<span class="emp-event-bar" aria-hidden="true"></span>';
+const EMP_CHEVRON = '<svg class="emp-event-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const EMP_PENCIL  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+
+/* True when the search text appears in any of the given texts (or the box is empty) */
+function empMatches(query, ...texts) {
+  const q = query.trim().toLowerCase();
+  return !q || texts.join(" ").toLowerCase().includes(q);
+}
+
+function renderEmpEvents() {
+  const items = EMP_EVENTS.filter(e => empMatches(empQuery.events, e.title, e.description));
+  document.getElementById("emp-events-list").innerHTML = items.length
+    ? items.map(e => `
+      <li>
+        <button class="emp-event" type="button" data-emp-event="${e.id}">
+          <span class="emp-event-text">
+            <strong>${e.title}</strong>
+            <span class="emp-event-desc">${e.description}</span>
+          </span>
+          ${EMP_BAR}${EMP_CHEVRON}
+        </button>
+      </li>`).join("")
+    : `<li class="empty-state">No events match your search.</li>`;
+}
+
+function renderEmpTickets() {
+  const items = EMP_TICKETS.filter(t => empMatches(empQuery.tickets, t.name, `${t.tickets} ride tickets`));
+  document.getElementById("emp-tickets-list").innerHTML = items.length
+    ? items.map(t => `
+      <li>
+        <button class="emp-event emp-event--compact" type="button" data-emp-ticket="${t.id}">
+          <span class="emp-event-text">
+            <strong>${t.name}</strong>
+            <span class="emp-event-desc">${t.tickets} ride tickets</span>
+          </span>
+          ${EMP_BAR}${EMP_CHEVRON}
+        </button>
+      </li>`).join("")
+    : `<li class="empty-state">No ride ticket bundles match your search.</li>`;
+}
+
+function renderEmpVendors() {
+  const items = EMP_VENDORS.filter(v => empMatches(empQuery.vendors, v.name, v.description, v.location));
+  document.getElementById("emp-vendors-count").textContent = `${items.length} available`;
+  document.getElementById("emp-vendors-list").innerHTML = items.length
+    ? items.map(v => `
+      <li>
+        <button class="emp-event emp-event--compact emp-event--edit" type="button" data-emp-vendor="${v.id}">
+          <span class="emp-event-text">
+            <strong>${v.name}</strong>
+            <span class="emp-event-desc">${v.description}</span>
+            <span class="emp-event-meta">${v.location}</span>
+          </span>
+          ${EMP_BAR}
+          <span class="emp-edit" aria-hidden="true">${EMP_PENCIL}<span>Edit</span></span>
+        </button>
+      </li>`).join("")
+    : `<li class="empty-state">No vendors match your search.</li>`;
+}
+
+/* Shows one tab of the employee area: #/employee, #/employee/events, /tickets or /vendors */
+function showEmployeeTab(arg) {
+  const tab = EMP_TABS.includes(arg) ? arg : "home";
+
+  document.querySelectorAll(".emp-panel").forEach(p =>
+    p.classList.toggle("is-active", p.dataset.empTab === tab));
+
+  document.querySelectorAll("#employee-nav .nav-item").forEach(b => {
+    if (b.dataset.empNav === tab) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+
+  if (tab === "home") buildEmployeeHome();
+  if (tab === "events") renderEmpEvents();
+  if (tab === "tickets") renderEmpTickets();
+  if (tab === "vendors") renderEmpVendors();
 }
 
 function buildFood() {
@@ -1318,7 +1401,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-search") renderFoodSearch();
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
-  if (id === "employee") buildEmployeeHome();
+  if (id === "employee") showEmployeeTab(arg);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll("#bottom-nav .nav-item").forEach(a => {
@@ -1725,6 +1808,10 @@ document.querySelectorAll("[data-kids-filter]").forEach(input => input.addEventL
   if (currentPage() === "events") buildEvents();
   else buildAddEventList(Number(currentArg()), selectedSlotHour());
 }));
+
+document.getElementById("emp-events-search").addEventListener("input", e => { empQuery.events = e.target.value; renderEmpEvents(); });
+document.getElementById("emp-tickets-search").addEventListener("input", e => { empQuery.tickets = e.target.value; renderEmpTickets(); });
+document.getElementById("emp-vendors-search").addEventListener("input", e => { empQuery.vendors = e.target.value; renderEmpVendors(); });
 
 window.addEventListener("hashchange", renderRoute);
 

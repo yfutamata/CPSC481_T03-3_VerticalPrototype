@@ -228,22 +228,74 @@
         </form>
       </section>
 
-      <!-- EMPLOYEE HOME (shown after a successful employee login) -->
-      <section class="page" id="page-employee" data-page="employee" aria-label="Employee home">
-        <div class="emp-body">
-          <h2 class="emp-welcome">Welcome <span id="emp-name"></span>!</h2>
+      <!-- EMPLOYEE AREA (shown after a successful employee login). One section, four tabs. -->
+      <section class="page" id="page-employee" data-page="employee" aria-label="Employee area">
 
-          <div class="emp-search">
-            <input type="search" placeholder="" aria-label="Search events" autocomplete="off">
-            <button class="emp-search-btn" type="button" aria-label="Search">
+        <!-- HOME tab -->
+        <div class="emp-panel is-active" data-emp-tab="home">
+          <div class="emp-body">
+            <h2 class="emp-welcome">Welcome <span id="emp-name"></span>!</h2>
+
+            <div class="emp-search">
+              <input type="search" placeholder="" aria-label="Search events" autocomplete="off">
+              <button class="emp-search-btn" type="button" aria-label="Search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+              </button>
+            </div>
+
+            <p class="emp-date">Friday, July 12</p>
+            <h2 class="emp-heading">Upcoming Events</h2>
+            <ul class="emp-events" id="emp-events"></ul>
+          </div>
+        </div>
+
+        <!-- EVENTS tab -->
+        <div class="emp-panel emp-list-panel" data-emp-tab="events">
+          <div class="emp-search-row">
+            <label class="emp-search-field">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+              <input id="emp-events-search" type="search" placeholder="Search events" aria-label="Search events" autocomplete="off">
+            </label>
+            <button class="emp-menu-btn" type="button" aria-label="Filters">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
             </button>
           </div>
-
-          <p class="emp-date">Friday, July 12</p>
-          <h2 class="emp-heading">Upcoming Events</h2>
-          <ul class="emp-events" id="emp-events"></ul>
+          <div class="emp-title-row"><h2 class="emp-title">Events</h2></div>
+          <ul class="emp-list" id="emp-events-list"></ul>
+          <button class="emp-big-btn" type="button">Add Event</button>
         </div>
+
+        <!-- TICKETS tab -->
+        <div class="emp-panel emp-list-panel" data-emp-tab="tickets">
+          <div class="emp-search-row">
+            <label class="emp-search-field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+              <input id="emp-tickets-search" type="search" placeholder="Search ride ticket bundles" aria-label="Search ride ticket bundles" autocomplete="off">
+            </label>
+            <button class="emp-menu-btn" type="button" aria-label="Filters">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+          </div>
+          <div class="emp-title-row"><h2 class="emp-title">Ride Ticket Bundles</h2></div>
+          <ul class="emp-list" id="emp-tickets-list"></ul>
+          <button class="emp-big-btn" type="button">Sell Ride Tickets</button>
+        </div>
+
+        <!-- VENDORS tab -->
+        <div class="emp-panel emp-list-panel" data-emp-tab="vendors">
+          <div class="emp-search-row">
+            <label class="emp-search-field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+              <input id="emp-vendors-search" type="search" placeholder="Search vendors" aria-label="Search vendors" autocomplete="off">
+            </label>
+          </div>
+          <div class="emp-title-row">
+            <h2 class="emp-title">Vendors</h2>
+            <span class="emp-count" id="emp-vendors-count" aria-live="polite"></span>
+          </div>
+          <ul class="emp-list" id="emp-vendors-list"></ul>
+        </div>
+
       </section>
 
       <!-- SETTINGS -->
