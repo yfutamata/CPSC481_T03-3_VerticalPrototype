@@ -260,9 +260,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
             </button>
           </div>
+          <p class="emp-notice" id="emp-events-notice" role="status" hidden></p>
           <div class="emp-title-row"><h2 class="emp-title">Events</h2></div>
           <ul class="emp-list" id="emp-events-list"></ul>
-          <button class="emp-big-btn" type="button">Add Event</button>
+          <button class="emp-big-btn" type="button" data-go="employee/events/new">Add Event</button>
         </div>
 
         <!-- TICKETS tab -->
@@ -294,6 +295,45 @@
             <span class="emp-count" id="emp-vendors-count" aria-live="polite"></span>
           </div>
           <ul class="emp-list" id="emp-vendors-list"></ul>
+        </div>
+
+        <!-- NEW EVENT tab (opened by "Add Event" on the Events tab) -->
+        <div class="emp-panel emp-form-panel" data-emp-tab="new-event">
+          <h2 class="emp-title ne-page-title">New Event</h2>
+
+          <form class="ne-form" id="new-event-form" novalidate>
+
+            <div class="ne-group">
+              <label class="ne-label" for="ne-name">Name</label>
+              <input class="ne-input" id="ne-name" type="text" placeholder="Enter event name…" autocomplete="off" aria-describedby="ne-name-error">
+              <p class="ne-error" id="ne-name-error" role="alert" hidden></p>
+            </div>
+
+            <div class="ne-group" role="group" aria-labelledby="ne-dates-label">
+              <span class="ne-label" id="ne-dates-label">Dates and Times</span>
+              <div class="ne-showings" id="ne-showings" data-count="1"></div>
+              <button class="ne-add-showing" type="button" data-ne-add-showing>+ Add Another Date and Time</button>
+            </div>
+
+            <div class="ne-group">
+              <label class="ne-label" for="ne-description">Description</label>
+              <textarea class="ne-textarea" id="ne-description" rows="3" placeholder="Enter event description…" aria-describedby="ne-description-error"></textarea>
+              <p class="ne-error" id="ne-description-error" role="alert" hidden></p>
+            </div>
+
+            <div class="ne-group" role="group" aria-labelledby="ne-images-label">
+              <span class="ne-label" id="ne-images-label">Images</span>
+              <button class="ne-upload" type="button" data-ne-upload>+ Upload Image</button>
+              <input id="ne-image-input" type="file" accept="image/*" multiple hidden>
+              <ul class="ne-image-list" id="ne-image-list"></ul>
+            </div>
+
+            <div class="ne-actions">
+              <button class="ne-cancel" type="button" data-ne-cancel>Cancel</button>
+              <button class="ne-confirm" type="submit">Confirm</button>
+            </div>
+
+          </form>
         </div>
 
       </section>

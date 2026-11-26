@@ -102,15 +102,24 @@ function empMatches(query, ...texts) {
   return !q || texts.join(" ").toLowerCase().includes(q);
 }
 
+function empEscape(text) {
+  return String(text).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function renderEmpEvents() {
+  const note = document.getElementById("emp-events-notice");
+  note.textContent = empNotice;
+  note.hidden = !empNotice;
+
   const items = EMP_EVENTS.filter(e => empMatches(empQuery.events, e.title, e.description));
   document.getElementById("emp-events-list").innerHTML = items.length
     ? items.map(e => `
       <li>
         <button class="emp-event" type="button" data-emp-event="${e.id}">
           <span class="emp-event-text">
-            <strong>${e.title}</strong>
-            <span class="emp-event-desc">${e.description}</span>
+            <strong>${empEscape(e.title)}</strong>
+            <span class="emp-event-desc">${empEscape(e.description)}</span>
           </span>
           ${EMP_BAR}${EMP_CHEVRON}
         </button>
@@ -153,22 +162,229 @@ function renderEmpVendors() {
     : `<li class="empty-state">No vendors match your search.</li>`;
 }
 
-/* Shows one tab of the employee area: #/employee, #/employee/events, /tickets or /vendors */
-function showEmployeeTab(arg) {
-  const tab = EMP_TABS.includes(arg) ? arg : "home";
+function showEmployeeTab(arg, sub) {
+  const tab = (arg === "events" && sub === "new") ? "new-event"
+            : EMP_TABS.includes(arg) ? arg : "home";
+  const navTab = tab === "new-event" ? "events" : tab;   /* the Events tab stays highlighted */
 
   document.querySelectorAll(".emp-panel").forEach(p =>
     p.classList.toggle("is-active", p.dataset.empTab === tab));
 
   document.querySelectorAll("#employee-nav .nav-item").forEach(b => {
-    if (b.dataset.empNav === tab) b.setAttribute("aria-current", "page");
+    if (b.dataset.empNav === navTab) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
 
+  if (tab !== "events") empNotice = "";
   if (tab === "home") buildEmployeeHome();
   if (tab === "events") renderEmpEvents();
   if (tab === "tickets") renderEmpTickets();
   if (tab === "vendors") renderEmpVendors();
+  if (tab === "new-event") document.getElementById("ne-name").focus();
+}
+
+/* ===== Employee: New Event form ===== */
+let empNotice = "";    /* message shown on the Events tab after an event is added */
+let neUid = 0;         /* gives every date-and-time block its own element ids */
+let neImages = [];     /* files chosen with "Upload Image" */
+
+function neTimeHtml(uid, which, label, meridiem) {
+  return `
+    <div class="ne-time">
+      <label class="ne-label" for="ne-${which}-${uid}">${label}</label>
+      <div class="ne-time-group">
+        <input class="ne-input" id="ne-${which}-${uid}" data-field="${which}" type="text"
+               inputmode="numeric" placeholder="HH:MM" autocomplete="off">
+        <select class="ne-select" data-field="${which}-meridiem" aria-label="${label}: AM or PM">
+          <option value="AM"${meridiem === "AM" ? " selected" : ""}>AM</option>
+          <option value="PM"${meridiem === "PM" ? " selected" : ""}>PM</option>
+        </select>
+      </div>
+    </div>`;
+}
+
+function neShowingHtml(uid) {
+  return `
+    <div class="ne-showing">
+      <div class="ne-showing-head">
+        <h3 class="ne-showing-title">Date and Time</h3>
+        <button class="ne-remove" type="button" data-ne-remove>Remove</button>
+      </div>
+
+      <label class="ne-label" for="ne-date-${uid}">Date</label>
+      <input class="ne-input" id="ne-date-${uid}" data-field="date" type="text" inputmode="numeric"
+             placeholder="MM/DD/YYYY" autocomplete="off" aria-describedby="ne-date-hint-${uid}">
+      <p class="ne-hint" id="ne-date-hint-${uid}">Format: MM/DD/YYYY (for example, 07/15/2027)</p>
+
+      <div class="ne-times">
+        ${neTimeHtml(uid, "start", "Start Time", "AM")}
+        ${neTimeHtml(uid, "end", "End Time", "PM")}
+      </div>
+      <p class="ne-hint">Time format: HH:MM (for example, 10:30)</p>
+
+      <p class="ne-error" data-error role="alert" hidden></p>
+    </div>`;
+}
+
+/* Numbers the blocks ("Date and Time 1", "Date and Time 2"...) and hides Remove when there is only one */
+function refreshNeShowings() {
+  const box = document.getElementById("ne-showings");
+  const rows = [...box.querySelectorAll(".ne-showing")];
+  rows.forEach((row, i) => {
+    row.querySelector(".ne-showing-title").textContent = `Date and Time ${i + 1}`;
+  });
+  box.dataset.count = rows.length;
+}
+
+function addNeShowing(focus = true) {
+  const box = document.getElementById("ne-showings");
+  box.insertAdjacentHTML("beforeend", neShowingHtml(++neUid));
+  refreshNeShowings();
+  if (focus) box.lastElementChild.querySelector('[data-field="date"]').focus();
+}
+
+function renderNeImages() {
+  document.getElementById("ne-image-list").innerHTML = neImages.map((f, i) => `
+    <li class="ne-image-item">
+      <span>${empEscape(f.name)}</span>
+      <button class="ne-image-remove" type="button" data-ne-remove-image="${i}"
+              aria-label="Remove ${empEscape(f.name)}">✕</button>
+    </li>`).join("");
+}
+
+/* "07/15/2027" -> true when it is a real calendar date */
+function parseNeDate(text) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [, mo, d, y] = m.map(Number);
+  const dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d ? dt : null;
+}
+
+/* "10:30" + "AM" -> minutes since midnight, or null if it is not a valid 12-hour time */
+function parseNeTime(text, meridiem) {
+  const m = /^(\d{1,2}):([0-5]\d)$/.exec(text.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  if (h < 1 || h > 12) return null;
+  return ((h % 12) + (meridiem === "PM" ? 12 : 0)) * 60 + Number(m[2]);
+}
+
+function clearNeError(el) {
+  const row = el.closest(".ne-showing");
+  if (row) {
+    row.querySelectorAll(".is-invalid").forEach(x => { x.classList.remove("is-invalid"); x.removeAttribute("aria-invalid"); });
+    const err = row.querySelector("[data-error]");
+    err.hidden = true;
+    err.textContent = "";
+    return;
+  }
+  const err = el.closest(".ne-group")?.querySelector(".ne-error");
+  if (err) { err.hidden = true; err.textContent = ""; }
+  el.classList.remove("is-invalid");
+  el.removeAttribute("aria-invalid");
+}
+
+/* Checks the form. Returns the event data, or null (after showing messages) if something is missing or wrong. */
+function validateNewEvent() {
+  let firstBad = null;
+  const fail = (inputs, message, errEl) => {
+    inputs.forEach(i => { i.classList.add("is-invalid"); i.setAttribute("aria-invalid", "true"); });
+    errEl.textContent = message;
+    errEl.hidden = false;
+    if (!firstBad) firstBad = inputs[0];
+  };
+
+  const nameEl = document.getElementById("ne-name");
+  const name = nameEl.value.trim();
+  if (!name) fail([nameEl], "Enter a name for the event.", document.getElementById("ne-name-error"));
+
+  const showings = [];
+  document.querySelectorAll("#ne-showings .ne-showing").forEach(row => {
+    const f = field => row.querySelector(`[data-field="${field}"]`);
+    const errEl = row.querySelector("[data-error]");
+    const date = f("date"), start = f("start"), end = f("end");
+    const startMin = parseNeTime(start.value, f("start-meridiem").value);
+    const endMin = parseNeTime(end.value, f("end-meridiem").value);
+
+    if (!date.value.trim()) fail([date], "Enter a date.", errEl);
+    else if (!parseNeDate(date.value)) fail([date], "Enter the date as MM/DD/YYYY, for example 07/15/2027.", errEl);
+    else if (!start.value.trim()) fail([start], "Enter a start time.", errEl);
+    else if (startMin === null) fail([start], "Enter the start time as HH:MM, for example 10:30.", errEl);
+    else if (!end.value.trim()) fail([end], "Enter an end time.", errEl);
+    else if (endMin === null) fail([end], "Enter the end time as HH:MM, for example 11:30.", errEl);
+    else if (endMin <= startMin) fail([end], "The end time must be after the start time.", errEl);
+    else showings.push({
+      date: date.value.trim(),
+      start: `${start.value.trim()} ${f("start-meridiem").value}`,
+      end: `${end.value.trim()} ${f("end-meridiem").value}`,
+    });
+  });
+
+  const descEl = document.getElementById("ne-description");
+  const description = descEl.value.trim();
+  if (!description) fail([descEl], "Enter a description for the event.", document.getElementById("ne-description-error"));
+
+  if (firstBad) { firstBad.focus(); return null; }
+  return { name, description, showings, images: neImages.map(f => f.name) };
+}
+
+function resetNewEventForm() {
+  document.getElementById("new-event-form").reset();
+  document.getElementById("ne-showings").innerHTML = "";
+  addNeShowing(false);
+  neImages = [];
+  renderNeImages();
+  document.querySelectorAll("#new-event-form .is-invalid").forEach(x => { x.classList.remove("is-invalid"); x.removeAttribute("aria-invalid"); });
+  document.querySelectorAll("#new-event-form .ne-error").forEach(p => { p.hidden = true; p.textContent = ""; });
+}
+
+function initNewEventForm() {
+  const form = document.getElementById("new-event-form");
+  resetNewEventForm();
+
+  form.addEventListener("click", e => {
+    if (e.target.closest("[data-ne-add-showing]")) { addNeShowing(); return; }
+
+    const removeBtn = e.target.closest("[data-ne-remove]");
+    if (removeBtn) { removeBtn.closest(".ne-showing").remove(); refreshNeShowings(); return; }
+
+    if (e.target.closest("[data-ne-upload]")) { document.getElementById("ne-image-input").click(); return; }
+
+    const removeImg = e.target.closest("[data-ne-remove-image]");
+    if (removeImg) { neImages.splice(Number(removeImg.dataset.neRemoveImage), 1); renderNeImages(); return; }
+
+    if (e.target.closest("[data-ne-cancel]")) { resetNewEventForm(); location.hash = "#/employee/events"; }
+  });
+
+  /* Typing in a field clears its error message */
+  form.addEventListener("input", e => clearNeError(e.target));
+
+  document.getElementById("ne-image-input").addEventListener("change", e => {
+    [...e.target.files].forEach(f => {
+      if (!neImages.some(x => x.name === f.name && x.size === f.size)) neImages.push(f);
+    });
+    e.target.value = "";   /* so the same file can be picked again later */
+    renderNeImages();
+  });
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const result = validateNewEvent();
+    if (!result) return;
+
+    /* Added to the list in memory only: it is gone after a page reload */
+    EMP_EVENTS.unshift({
+      id: `new-${Date.now()}`,
+      title: result.name,
+      description: result.description,
+      showings: result.showings,
+      images: result.images,
+    });
+    empNotice = `"${result.name}" was added successfully.`;
+    resetNewEventForm();
+    location.hash = "#/employee/events";
+  });
 }
 
 function buildFood() {
@@ -1401,7 +1617,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-search") renderFoodSearch();
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
-  if (id === "employee") showEmployeeTab(arg);
+  if (id === "employee") showEmployeeTab(arg, sub);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll("#bottom-nav .nav-item").forEach(a => {
@@ -1822,6 +2038,7 @@ document.getElementById("food-search-input").addEventListener("input", e => {
 
 buildNav();
 buildEmployeeNav();
+initNewEventForm();
 buildFood();
 buildEvents();
 buildLiveEvents();
