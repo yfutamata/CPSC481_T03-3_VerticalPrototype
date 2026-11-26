@@ -328,12 +328,17 @@ function validateNewEvent() {
     });
   });
 
+  /* Location is required. To make it optional, delete the next 2 lines. */
+  const locationEl = document.getElementById("ne-location");
+  const place = locationEl.value.trim();
+  if (!place) fail([locationEl], "Enter a location for the event.", document.getElementById("ne-location-error"));
+
   const descEl = document.getElementById("ne-description");
   const description = descEl.value.trim();
   if (!description) fail([descEl], "Enter a description for the event.", document.getElementById("ne-description-error"));
 
   if (firstBad) { firstBad.focus(); return null; }
-  return { name, description, showings, images: neImages.map(f => f.name) };
+  return { name, description, location: place, showings, images: neImages.map(f => f.name) };
 }
 
 function resetNewEventForm() {
@@ -384,13 +389,20 @@ function initNewEventForm() {
     /* Kept in memory only: it is gone after a page reload */
     if (neEditingId !== null) {
       const ev = EMP_EVENTS.find(x => x.id === neEditingId);
-      if (ev) Object.assign(ev, { title: result.name, description: result.description, showings: result.showings, images: result.images });
+      if (ev) Object.assign(ev, {
+        title: result.name,
+        description: result.description,
+        location: result.location,
+        showings: result.showings,
+        images: result.images,
+      });
       empNotice = `"${result.name}" was updated successfully.`;
     } else {
       EMP_EVENTS.unshift({
         id: `new-${Date.now()}`,
         title: result.name,
         description: result.description,
+        location: result.location,
         showings: result.showings,
         images: result.images,
       });
@@ -430,6 +442,7 @@ function loadEventIntoForm(ev) {
   setNeMode(ev);
 
   document.getElementById("ne-name").value = ev.title;
+  document.getElementById("ne-location").value = ev.location || "";
   document.getElementById("ne-description").value = ev.description;
 
   const box = document.getElementById("ne-showings");
@@ -456,6 +469,8 @@ function openEmpEventModal(id) {
   document.getElementById("emp-event-body").innerHTML = `
     <h3 class="emp-modal-label">Dates and Times</h3>
     ${showings ? `<ul class="emp-modal-list">${showings}</ul>` : `<p class="emp-modal-text">No dates or times yet.</p>`}
+    <h3 class="emp-modal-label">Location</h3>
+    <p class="emp-modal-text">${ev.location ? empEscape(ev.location) : "No location yet."}</p>
     <h3 class="emp-modal-label">Description</h3>
     <p class="emp-modal-text">${empEscape(ev.description)}</p>
     <h3 class="emp-modal-label">Images</h3>
