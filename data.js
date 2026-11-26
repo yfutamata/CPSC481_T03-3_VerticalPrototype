@@ -140,13 +140,24 @@ const EMPLOYEE_NAV_ITEMS = [
 
 const EMP_EVENTS = [
   { id: "magic-show", title: "Magic Show",
-    description: "Join the opening procession through downtown Calgary featuring floats, marching bands, and community groups." },
+    description: "Join the opening procession through downtown Calgary featuring floats, marching bands, and community groups.",
+    showings: [{ date: "07/15/2027", start: "10:00 AM", end: "11:00 AM" }],
+    images: [] },
   { id: "concert", title: "Concert",
-    description: "Watch the top riders and ropers compete for the championship buckle in the evening rodeo performance." },
+    description: "Watch the top riders and ropers compete for the championship buckle in the evening rodeo performance.",
+    showings: [{ date: "07/15/2027", start: "1:00 PM", end: "2:00 PM" }],
+    images: [] },
   { id: "motorcycle-performance", title: "Motorcycle Performance",
-    description: "Description coming soon." },
+    description: "Description coming soon.",
+    showings: [{ date: "07/15/2027", start: "11:00 AM", end: "12:00 PM" }],
+    images: [] },
   { id: "dog-bowl", title: "Dog Bowl",
-    description: "Description coming soon." },
+    description: "Description coming soon.",
+    showings: [
+      { date: "07/15/2027", start: "11:00 AM", end: "12:00 PM" },
+      { date: "07/15/2027", start: "3:30 PM", end: "4:30 PM" },
+    ],
+    images: [] },
 ];
 
 const EMP_TICKETS = [

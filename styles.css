@@ -2034,4 +2034,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ne-cancel { background: #fff; border: 2px solid var(--line); font-weight: 600; }
 .ne-confirm { font-weight: 700; }
 
+/* ===== Employee event popup ===== */
+.emp-modal-body { max-height: 50vh; overflow-y: auto; }
+.emp-modal-label { margin: 14px 0 4px; font-size: 14px; font-weight: 700; }
+.emp-modal-label:first-child { margin-top: 0; }
+.emp-modal-list { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; }
+.emp-modal-text { margin: 0; font-size: 15px; line-height: 1.4; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

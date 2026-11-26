@@ -162,8 +162,11 @@ function renderEmpVendors() {
     : `<li class="empty-state">No vendors match your search.</li>`;
 }
 
-function showEmployeeTab(arg, sub) {
-  const tab = (arg === "events" && sub === "new") ? "new-event"
+function showEmployeeTab(arg, sub, item) {
+  closeEmpEventModal();
+
+  const editing = (arg === "events" && sub === "edit") ? (EMP_EVENTS.find(e => e.id === item) || null) : null;
+  const tab = (arg === "events" && (sub === "new" || editing)) ? "new-event"
             : EMP_TABS.includes(arg) ? arg : "home";
   const navTab = tab === "new-event" ? "events" : tab;   /* the Events tab stays highlighted */
 
@@ -180,7 +183,11 @@ function showEmployeeTab(arg, sub) {
   if (tab === "events") renderEmpEvents();
   if (tab === "tickets") renderEmpTickets();
   if (tab === "vendors") renderEmpVendors();
-  if (tab === "new-event") document.getElementById("ne-name").focus();
+  if (tab === "new-event") {
+    if (editing) loadEventIntoForm(editing);
+    else if (neEditingId !== null) resetNewEventForm();   /* it was an edit form: start a blank one */
+    document.getElementById("ne-name").focus();
+  }
 }
 
 /* ===== Employee: New Event form ===== */
@@ -330,6 +337,7 @@ function validateNewEvent() {
 }
 
 function resetNewEventForm() {
+  setNeMode(null);
   document.getElementById("new-event-form").reset();
   document.getElementById("ne-showings").innerHTML = "";
   addNeShowing(false);
@@ -362,7 +370,7 @@ function initNewEventForm() {
 
   document.getElementById("ne-image-input").addEventListener("change", e => {
     [...e.target.files].forEach(f => {
-      if (!neImages.some(x => x.name === f.name && x.size === f.size)) neImages.push(f);
+      if (!neImages.some(x => x.name === f.name && x.size === f.size)) neImages.push({ name: f.name, size: f.size });
     });
     e.target.value = "";   /* so the same file can be picked again later */
     renderNeImages();
@@ -373,17 +381,111 @@ function initNewEventForm() {
     const result = validateNewEvent();
     if (!result) return;
 
-    /* Added to the list in memory only: it is gone after a page reload */
-    EMP_EVENTS.unshift({
-      id: `new-${Date.now()}`,
-      title: result.name,
-      description: result.description,
-      showings: result.showings,
-      images: result.images,
-    });
-    empNotice = `"${result.name}" was added successfully.`;
+    /* Kept in memory only: it is gone after a page reload */
+    if (neEditingId !== null) {
+      const ev = EMP_EVENTS.find(x => x.id === neEditingId);
+      if (ev) Object.assign(ev, { title: result.name, description: result.description, showings: result.showings, images: result.images });
+      empNotice = `"${result.name}" was updated successfully.`;
+    } else {
+      EMP_EVENTS.unshift({
+        id: `new-${Date.now()}`,
+        title: result.name,
+        description: result.description,
+        showings: result.showings,
+        images: result.images,
+      });
+      empNotice = `"${result.name}" was added successfully.`;
+    }
     resetNewEventForm();
     location.hash = "#/employee/events";
+  });
+}
+
+/* ===== Employee: edit an event, and the event popup ===== */
+let neEditingId = null;   /* id of the event being edited, or null for a new event */
+let empViewingId = null;  /* id of the event shown in the popup */
+
+/* Switches the form between "New Event" and "Edit Event" */
+function setNeMode(ev) {
+  neEditingId = ev ? ev.id : null;
+  document.querySelector("#page-employee .ne-page-title").textContent = ev ? "Edit Event" : "New Event";
+  document.querySelector("#new-event-form .ne-confirm").textContent = ev ? "Save Changes" : "Confirm";
+}
+
+/* Puts a saved date and time into one block of the form, e.g. "10:00 AM" -> "10:00" and AM */
+function fillNeShowing(row, s) {
+  const setTime = (field, text) => {
+    const m = /^(.*?)\s*(AM|PM)$/i.exec(text.trim());
+    row.querySelector(`[data-field="${field}"]`).value = m ? m[1] : text;
+    if (m) row.querySelector(`[data-field="${field}-meridiem"]`).value = m[2].toUpperCase();
+  };
+  row.querySelector('[data-field="date"]').value = s.date;
+  setTime("start", s.start);
+  setTime("end", s.end);
+}
+
+/* Fills the whole form with a saved event */
+function loadEventIntoForm(ev) {
+  resetNewEventForm();
+  setNeMode(ev);
+
+  document.getElementById("ne-name").value = ev.title;
+  document.getElementById("ne-description").value = ev.description;
+
+  const box = document.getElementById("ne-showings");
+  box.innerHTML = "";
+  (ev.showings && ev.showings.length ? ev.showings : [null]).forEach(s => {
+    addNeShowing(false);
+    if (s) fillNeShowing(box.lastElementChild, s);
+  });
+
+  neImages = (ev.images || []).map(name => ({ name }));
+  renderNeImages();
+}
+
+function openEmpEventModal(id) {
+  const ev = EMP_EVENTS.find(e => e.id === id);
+  if (!ev) return;
+  empViewingId = id;
+
+  const showings = (ev.showings || []).map(s =>
+    `<li>${empEscape(s.date)}, ${empEscape(s.start)} – ${empEscape(s.end)}</li>`).join("");
+  const images = (ev.images || []).map(n => `<li>${empEscape(n)}</li>`).join("");
+
+  document.getElementById("emp-event-title").textContent = ev.title;
+  document.getElementById("emp-event-body").innerHTML = `
+    <h3 class="emp-modal-label">Dates and Times</h3>
+    ${showings ? `<ul class="emp-modal-list">${showings}</ul>` : `<p class="emp-modal-text">No dates or times yet.</p>`}
+    <h3 class="emp-modal-label">Description</h3>
+    <p class="emp-modal-text">${empEscape(ev.description)}</p>
+    <h3 class="emp-modal-label">Images</h3>
+    ${images ? `<ul class="emp-modal-list">${images}</ul>` : `<p class="emp-modal-text">No images uploaded.</p>`}`;
+
+  document.getElementById("emp-event-modal").classList.add("is-open");
+  document.querySelector("#emp-event-modal .modal-close").focus();   /* nothing is changed by accident */
+}
+
+function closeEmpEventModal() {
+  empViewingId = null;
+  document.getElementById("emp-event-modal").classList.remove("is-open");
+}
+
+function initEmpEventPopup() {
+  /* Click an event in the employee Events list */
+  document.getElementById("emp-events-list").addEventListener("click", e => {
+    const card = e.target.closest("[data-emp-event]");
+    if (card) openEmpEventModal(card.dataset.empEvent);
+  });
+
+  /* X button and Escape close the popup without changing anything */
+  document.querySelector("#emp-event-modal [data-emp-close]").addEventListener("click", closeEmpEventModal);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeEmpEventModal(); });
+
+  /* Edit Event opens the edit page for the event in the popup */
+  document.getElementById("emp-event-edit").addEventListener("click", () => {
+    const id = empViewingId;
+    closeEmpEventModal();
+    if (id) location.hash = `#/employee/events/edit/${id}`;
   });
 }
 
@@ -1617,7 +1719,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-search") renderFoodSearch();
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
-  if (id === "employee") showEmployeeTab(arg, sub);
+  if (id === "employee") showEmployeeTab(arg, sub, item);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll("#bottom-nav .nav-item").forEach(a => {
@@ -2039,6 +2141,7 @@ document.getElementById("food-search-input").addEventListener("input", e => {
 buildNav();
 buildEmployeeNav();
 initNewEventForm();
+initEmpEventPopup();
 buildFood();
 buildEvents();
 buildLiveEvents();
