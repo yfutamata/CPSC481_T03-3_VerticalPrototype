@@ -205,6 +205,7 @@ const EMP_VENDORS = [
 /* ===== Vendor stall ===== */
 /* Fake photos for the prototype. The popup on the Edit stall page offers these. */
 const STALL_PHOTOS = [
+  { emoji: "T", name: "Big T's logo" },
   { emoji: "🥩", name: "Cut of meat" },
   { emoji: "🍔", name: "Hamburger" },
   { emoji: "🌭", name: "Hot dog" },

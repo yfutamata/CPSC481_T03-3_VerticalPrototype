@@ -2262,4 +2262,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ev-label-gap { margin-top: 12px; }
 .ev-modal-actions { margin-top: 16px; }
 
+/* The "T" logo is a letter, so make it bold like a logo */
+.photo-choice, .stall-photo, .item-photo, .stall-menu-emoji { font-weight: 800; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
