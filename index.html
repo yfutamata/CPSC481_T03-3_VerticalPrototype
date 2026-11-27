@@ -344,7 +344,7 @@
 
       </section>
 
-      <!-- VENDOR AREA (shown after a vendor logs in): stall home + edit stall -->
+      <!-- VENDOR AREA (shown after a vendor logs in): stall home, edit stall, add item -->
       <section class="page" id="page-vendor" data-page="vendor" aria-label="Vendor stall">
 
         <!-- HOME tab -->
@@ -357,7 +357,7 @@
             <h3 class="stall-label">Description:</h3>
             <p class="stall-text" id="stall-home-description"></p>
             <h3 class="stall-label">Menu:</h3>
-            <p class="stall-text stall-muted">No menu items yet.</p>
+            <ul class="stall-menu-list" id="stall-home-menu"></ul>
           </div>
         </div>
 
@@ -370,9 +370,41 @@
             <textarea class="ne-textarea" id="stall-description" rows="3" maxlength="300"></textarea>
             <div class="stall-menu-row">
               <span class="stall-label">Menu:</span>
-              <button class="stall-add-item" type="button">Add Item</button>
+              <button class="stall-add-item" type="button" data-go="vendor/edit/item">Add Item</button>
             </div>
+            <ul class="stall-menu-list" id="stall-edit-menu"></ul>
             <button class="stall-save" type="button" id="stall-save">Save</button>
+          </div>
+        </div>
+
+        <!-- ADD ITEM tab (opened by "Add Item" on the Edit stall page) -->
+        <div class="stall-panel" data-stall-tab="item">
+          <div class="stall-body">
+            <h2 class="item-title">Adding New Food</h2>
+            <form class="item-form" id="item-form" novalidate>
+              <div class="item-top">
+                <button class="item-photo" type="button" id="item-photo" data-item-photo aria-label="Food photo: choose a photo"></button>
+                <div class="item-fields">
+                  <label class="item-label" for="item-name">Name (required)</label>
+                  <input class="ne-input" id="item-name" type="text" maxlength="40" autocomplete="off" aria-describedby="item-name-error">
+                  <p class="ne-error" id="item-name-error" role="alert" hidden></p>
+
+                  <label class="item-label" for="item-price">Price (CAD) (required)</label>
+                  <input class="ne-input" id="item-price" type="text" inputmode="decimal" autocomplete="off" aria-describedby="item-price-error">
+                  <p class="ne-error" id="item-price-error" role="alert" hidden></p>
+                </div>
+              </div>
+
+              <h3 class="item-tags-label">Tags:</h3>
+              <ul class="item-tag-list" id="item-tag-list"></ul>
+              <button class="item-add-tag" type="button" id="item-add-tag" aria-expanded="false" aria-controls="item-tag-options">+ Add Tag</button>
+              <ul class="item-tag-options" id="item-tag-options" hidden></ul>
+
+              <div class="ne-actions">
+                <button class="ne-confirm" type="submit">Confirm</button>
+                <button class="ne-cancel" type="button" id="item-cancel">Cancel</button>
+              </div>
+            </form>
           </div>
         </div>
 
@@ -400,7 +432,7 @@
 
     <nav class="bottom-nav employee-nav" aria-label="Employee navigation" id="employee-nav"></nav>
 
-    <nav class="bottom-nav employee-nav vendor-nav" aria-label="Vendor navigation" id="vendor-nav"></nav>
+    <nav class="bottom-nav vendor-nav" aria-label="Vendor navigation" id="vendor-nav"></nav>
 
     <!-- ===== Time conflict popup (opened by app.js) ===== -->
     <div class="modal-backdrop" id="conflict-modal">

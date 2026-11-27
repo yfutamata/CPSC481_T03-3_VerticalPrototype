@@ -517,13 +517,24 @@ function initEmpEventPopup() {
   });
 }
 
-/* ===== Vendor: stall home page and edit page ===== */
+/* ===== Vendor: stall home page, edit page and Add Item page ===== */
 const STALL_KEY = "stampede-stall";
 const STALL_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>';
 const STALL_SLOT_NAMES = ["Main photo", "Photo 1", "Photo 2", "Photo 3"];
 
-/* photos[0] is the big photo, photos[1-3] are the small ones. Each is an emoji or null. */
-function newStall() { return { photos: [null, null, null, null], description: "" }; }
+/* photos[0] is the big photo, photos[1-3] are the small ones. Each is an emoji or null.
+   menu is a list of { photo, name, price, tags } */
+function newStall() { return { photos: [null, null, null, null], description: "", menu: [] }; }
+
+function cleanMenuItem(m) {
+  if (!m || typeof m.name !== "string" || typeof m.price !== "string") return null;
+  return {
+    photo: STALL_PHOTOS.some(c => c.emoji === m.photo) ? m.photo : null,
+    name: m.name,
+    price: m.price,
+    tags: Array.isArray(m.tags) ? m.tags.filter(t => FOOD_FILTERS.includes(t)) : [],
+  };
+}
 
 function loadStall() {
   try {
@@ -532,6 +543,7 @@ function loadStall() {
       return {
         photos: [0, 1, 2, 3].map(i => STALL_PHOTOS.some(c => c.emoji === s.photos[i]) ? s.photos[i] : null),
         description: s.description,
+        menu: (Array.isArray(s.menu) ? s.menu : []).map(cleanMenuItem).filter(Boolean),
       };
     }
   } catch {}
@@ -540,14 +552,32 @@ function loadStall() {
 function saveStall() {
   try { localStorage.setItem(STALL_KEY, JSON.stringify(stall)); } catch {}
 }
+function copyStall(s) {
+  return { photos: [...s.photos], description: s.description, menu: s.menu.map(m => ({ ...m, tags: [...m.tags] })) };
+}
 
-let stall = loadStall();   /* the saved stall, shown on the vendor's home page */
-let stallDraft = null;     /* the copy being changed on the edit page until Save is pressed */
-let stallNotice = "";      /* "Your stall was saved." message on the home page */
-let photoSlot = null;      /* which photo box the popup is choosing for */
+let stall = loadStall();     /* the saved stall, shown on the vendor's home page */
+let stallDraft = null;       /* the copy being changed on the edit pages until Save is pressed */
+let stallEditing = false;    /* true while the vendor is on the Edit stall or Add Item pages */
+let stallNotice = "";        /* "Your stall was saved." message on the home page */
+let photoSlot = null;        /* 0-3 = a stall photo box, "item" = the Add Item photo */
+let itemDraft = null;        /* the food item being typed on the Add Item page */
 
 function stallPhotoHtml(emoji, size) {
   return `<span class="stall-photo stall-photo--${size}${emoji ? " is-filled" : ""}" aria-hidden="true">${emoji || ""}</span>`;
+}
+
+function stallMenuHtml(menu, removable) {
+  if (!menu.length) return `<li class="stall-menu-empty">No menu items yet.</li>`;
+  return menu.map((m, i) => `
+    <li class="stall-menu-item">
+      <span class="stall-menu-emoji" aria-hidden="true">${m.photo || "🍽️"}</span>
+      <span class="stall-menu-text">
+        <strong>${empEscape(m.name)}</strong>
+        <span class="stall-menu-meta">${empEscape(m.price)}${m.tags.length ? " • " + m.tags.map(empEscape).join(" • ") : ""}</span>
+      </span>
+      ${removable ? `<button class="stall-menu-remove" type="button" data-stall-remove-item="${i}" aria-label="Remove ${empEscape(m.name)}">Remove</button>` : ""}
+    </li>`).join("");
 }
 
 function renderStallHome() {
@@ -563,6 +593,8 @@ function renderStallHome() {
   const desc = document.getElementById("stall-home-description");
   desc.textContent = stall.description || "No description yet.";
   desc.classList.toggle("stall-muted", !stall.description);
+
+  document.getElementById("stall-home-menu").innerHTML = stallMenuHtml(stall.menu, false);
 }
 
 function renderStallEdit() {
@@ -578,39 +610,88 @@ function renderStallEdit() {
     ${box(0, "main")}
     <div class="stall-photo-row">${box(1, "small")}${box(2, "small")}${box(3, "small")}</div>`;
   document.getElementById("stall-description").value = stallDraft.description;
+  document.getElementById("stall-edit-menu").innerHTML = stallMenuHtml(stallDraft.menu, true);
 }
 
-/* Shows the vendor home (#/vendor) or edit page (#/vendor/edit) */
-function showStallTab(arg) {
+/* ----- Add Item page ----- */
+function renderItemPhoto() {
+  const btn = document.getElementById("item-photo");
+  const emoji = itemDraft.photo;
+  btn.innerHTML = emoji || STALL_CAMERA;
+  btn.classList.toggle("is-filled", Boolean(emoji));
+  btn.setAttribute("aria-label", `Food photo: ${emoji ? "change photo" : "choose a photo"}`);
+}
+
+function renderItemTags() {
+  document.getElementById("item-tag-list").innerHTML = itemDraft.tags.map(t => `
+    <li><button class="chip" type="button" data-item-remove-tag="${t}" aria-label="Remove ${t} tag"><span aria-hidden="true">✕</span> ${t}</button></li>`).join("");
+  document.getElementById("item-tag-options").innerHTML = FOOD_FILTERS.map(t => {
+    const on = itemDraft.tags.includes(t);
+    return `<li><button class="filter-option" type="button" data-item-tag="${t}" aria-pressed="${on}">
+      <span class="check" aria-hidden="true">${on ? "✓" : ""}</span>${t}</button></li>`;
+  }).join("");
+}
+
+function setTagMenu(open) {
+  document.getElementById("item-tag-options").hidden = !open;
+  document.getElementById("item-add-tag").setAttribute("aria-expanded", String(open));
+}
+
+function resetItemForm() {
+  itemDraft = { photo: null, name: "", price: "", tags: [] };
+  document.getElementById("item-form").reset();
+  document.querySelectorAll("#item-form .is-invalid").forEach(x => { x.classList.remove("is-invalid"); x.removeAttribute("aria-invalid"); });
+  document.querySelectorAll("#item-form .ne-error").forEach(p => { p.hidden = true; p.textContent = ""; });
+  setTagMenu(false);
+  renderItemPhoto();
+  renderItemTags();
+}
+
+/* Shows the vendor home (#/vendor), edit page (#/vendor/edit) or Add Item page (#/vendor/edit/item) */
+function showStallTab(arg, sub) {
   closePhotoModal(false);
-  const tab = arg === "edit" ? "edit" : "home";
+  const tab = arg === "edit" ? (sub === "item" ? "item" : "edit") : "home";
+  const navTab = tab === "item" ? "edit" : tab;   /* Edit stall stays highlighted on the Add Item page */
 
   document.querySelectorAll("#page-vendor .stall-panel").forEach(p =>
     p.classList.toggle("is-active", p.dataset.stallTab === tab));
   document.querySelectorAll("#vendor-nav .nav-item").forEach(b => {
-    if (b.dataset.stallNav === tab) b.setAttribute("aria-current", "page");
+    if (b.dataset.stallNav === navTab) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
 
   if (tab === "home") {
+    stallEditing = false;
+    stallDraft = null;            /* unsaved changes are dropped when you leave the edit pages */
     renderStallHome();
-  } else {
-    stallNotice = "";
-    stallDraft = { photos: [...stall.photos], description: stall.description };   /* unsaved changes are dropped when you leave */
-    renderStallEdit();
+    return;
   }
+
+  stallNotice = "";
+  if (!stallEditing || !stallDraft) {   /* the Add Item page keeps the draft so the item is not lost */
+    stallDraft = copyStall(stall);
+    stallEditing = true;
+  }
+  if (tab === "edit") renderStallEdit();
+  else resetItemForm();
 }
 
 function openPhotoModal(slot) {
   photoSlot = slot;
-  const current = stallDraft.photos[slot];
-  document.getElementById("photo-modal-title").textContent = `Choose a photo (${STALL_SLOT_NAMES[slot].toLowerCase()})`;
+  const isItem = slot === "item";
+  const current = isItem ? itemDraft.photo : stallDraft.photos[slot];
+  document.getElementById("photo-modal-title").textContent =
+    isItem ? "Choose a photo (food item)" : `Choose a photo (${STALL_SLOT_NAMES[slot].toLowerCase()})`;
   document.getElementById("photo-choices").innerHTML = STALL_PHOTOS.map(c => `
     <button class="photo-choice${c.emoji === current ? " is-selected" : ""}" type="button"
             data-photo-choice="${c.emoji}" aria-label="${c.name}">${c.emoji}</button>`).join("");
   document.getElementById("photo-remove").hidden = !current;
   document.getElementById("photo-modal").classList.add("is-open");
   document.querySelector("#photo-modal .modal-close").focus();   /* nothing changes by accident */
+}
+
+function photoButtonFor(slot) {
+  return slot === "item" ? document.getElementById("item-photo") : document.querySelector(`[data-stall-photo="${slot}"]`);
 }
 
 /* Closes the popup without changing anything */
@@ -620,30 +701,102 @@ function closePhotoModal(restoreFocus = true) {
   const slot = photoSlot;
   modal.classList.remove("is-open");
   photoSlot = null;
-  if (wasOpen && restoreFocus && slot !== null) {
-    document.querySelector(`[data-stall-photo="${slot}"]`)?.focus();
-  }
+  if (wasOpen && restoreFocus && slot !== null) photoButtonFor(slot)?.focus();
 }
 
 /* Puts the chosen emoji (or null to remove) in the draft, then closes the popup */
 function applyPhotoChoice(emoji) {
   const slot = photoSlot;
   if (slot === null) return;
-  stallDraft.photos[slot] = emoji;
   closePhotoModal(false);
-  renderStallEdit();
-  document.querySelector(`[data-stall-photo="${slot}"]`)?.focus();
+  if (slot === "item") itemDraft.photo = emoji;
+  else stallDraft.photos[slot] = emoji;
+  if (slot === "item") renderItemPhoto();
+  else renderStallEdit();
+  photoButtonFor(slot)?.focus();
+}
+
+/* Checks the Add Item form and adds the item to the draft menu */
+function submitItemForm() {
+  let firstBad = null;
+  const fail = (input, message) => {
+    input.classList.add("is-invalid");
+    input.setAttribute("aria-invalid", "true");
+    const err = document.getElementById(`${input.id}-error`);
+    err.textContent = message;
+    err.hidden = false;
+    if (!firstBad) firstBad = input;
+  };
+
+  const nameEl = document.getElementById("item-name");
+  const priceEl = document.getElementById("item-price");
+
+  const name = nameEl.value.trim().replace(/\s+/g, " ");
+  if (!name) fail(nameEl, "Enter a name for the food item.");
+  else if (stallDraft.menu.some(m => m.name.toLowerCase() === name.toLowerCase())) fail(nameEl, `"${name}" is already on your menu. Use a different name.`);
+
+  /* Accepts 12, $12, 12.5 or 12.50 */
+  const priceText = priceEl.value.trim();
+  const m = /^\$?\s*(\d{1,4})(?:\.(\d{1,2}))?$/.exec(priceText);
+  const price = m ? Number(`${m[1]}.${m[2] || "0"}`) : null;
+  if (!priceText) fail(priceEl, "Enter a price in Canadian dollars.");
+  else if (!m) fail(priceEl, "Enter the price as a positive number, for example 12 or 12.50.");
+  else if (price === 0) fail(priceEl, "The price must be more than $0.");
+
+  if (firstBad) { firstBad.focus(); return; }
+
+  stallDraft.menu.push({ photo: itemDraft.photo, name, price: `$${price.toFixed(2)}`, tags: [...itemDraft.tags] });
+  location.hash = "#/vendor/edit";
 }
 
 function initStall() {
   document.getElementById("page-vendor").addEventListener("click", e => {
     const photoBtn = e.target.closest("[data-stall-photo]");
-    if (photoBtn) openPhotoModal(Number(photoBtn.dataset.stallPhoto));
+    if (photoBtn) { openPhotoModal(Number(photoBtn.dataset.stallPhoto)); return; }
+
+    const removeItem = e.target.closest("[data-stall-remove-item]");
+    if (removeItem) {
+      stallDraft.menu.splice(Number(removeItem.dataset.stallRemoveItem), 1);
+      renderStallEdit();
+      return;
+    }
+
+    /* Add Item page */
+    if (e.target.closest("[data-item-photo]")) { openPhotoModal("item"); return; }
+    if (e.target.closest("#item-add-tag")) { setTagMenu(document.getElementById("item-tag-options").hidden); return; }
+
+    const tagBtn = e.target.closest("[data-item-tag]");
+    if (tagBtn) {
+      const t = tagBtn.dataset.itemTag;
+      itemDraft.tags = itemDraft.tags.includes(t) ? itemDraft.tags.filter(x => x !== t) : [...itemDraft.tags, t];
+      renderItemTags();
+      setTagMenu(false);
+      document.getElementById("item-add-tag").focus();
+      return;
+    }
+    const removeTag = e.target.closest("[data-item-remove-tag]");
+    if (removeTag) {
+      itemDraft.tags = itemDraft.tags.filter(x => x !== removeTag.dataset.itemRemoveTag);
+      renderItemTags();
+      return;
+    }
+    if (e.target.closest("#item-cancel")) { location.hash = "#/vendor/edit"; }   /* nothing is added */
   });
 
   document.getElementById("stall-description").addEventListener("input", e => {
     stallDraft.description = e.target.value;
   });
+
+  /* Typing in an Add Item field clears its error message */
+  const itemForm = document.getElementById("item-form");
+  itemForm.addEventListener("input", e => {
+    const el = e.target;
+    el.classList.remove("is-invalid");
+    el.removeAttribute("aria-invalid");
+    const err = document.getElementById(`${el.id}-error`);
+    if (err) { err.hidden = true; err.textContent = ""; }
+  });
+  itemForm.addEventListener("submit", e => { e.preventDefault(); submitItemForm(); });
 
   document.getElementById("photo-modal").addEventListener("click", e => {
     if (e.target.closest("[data-photo-close]")) { closePhotoModal(); return; }
@@ -656,11 +809,27 @@ function initStall() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") closePhotoModal(); });
 
   document.getElementById("stall-save").addEventListener("click", () => {
-    stall = { photos: [...stallDraft.photos], description: stallDraft.description.trim() };
+    stall = copyStall(stallDraft);
+    stall.description = stall.description.trim();
     saveStall();
     stallNotice = "Your stall was saved.";
     location.hash = "#/vendor";
   });
+
+  /* Settings > Logout (works for staff and vendors) */
+  document.querySelector('[data-setting="logout"]').addEventListener("click", logout);
+}
+
+/* Logs the current employee or vendor out and returns to the visitor home page */
+function logout() {
+  employee = null;
+  stallDraft = null;
+  stallEditing = false;
+  stallNotice = "";
+  empNotice = "";
+  closePhotoModal(false);
+  resetNewEventForm();   /* so the next person doesn't see half-typed event data */
+  location.hash = "#/home";
 }
 
 function buildFood() {
@@ -1845,7 +2014,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
   if (isSub) {
-    back.dataset.go = "home";
+    back.dataset.go = (id === "settings" && employee) ? (employee.role === "vendor" ? "vendor" : "employee") : "home";
     back.setAttribute("aria-label", "Back to home");
   } else if (mapVendor) {
     back.dataset.go = sub === "menu" ? `food/search/${mapVendor.id}/menu` : `food/search/${mapVendor.id}`;
@@ -1897,7 +2066,8 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
   if (id === "employee") showEmployeeTab(arg, sub, item);
-  if (id === "vendor") showStallTab(arg);
+  if (id === "vendor") showStallTab(arg, sub);
+  document.querySelector('[data-setting="logout"]').hidden = !employee;   /* only show Logout when logged in */
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll("#bottom-nav .nav-item").forEach(a => {
