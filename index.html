@@ -344,6 +344,40 @@
 
       </section>
 
+      <!-- VENDOR AREA (shown after a vendor logs in): stall home + edit stall -->
+      <section class="page" id="page-vendor" data-page="vendor" aria-label="Vendor stall">
+
+        <!-- HOME tab -->
+        <div class="stall-panel is-active" data-stall-tab="home">
+          <div class="stall-body">
+            <h2 class="stall-welcome">Welcome <span id="stall-welcome-name"></span>!</h2>
+            <p class="emp-notice" id="stall-notice" role="status" hidden></p>
+            <h2 class="stall-name">Big T’s Barbecue</h2>
+            <div class="stall-photos" id="stall-home-photos"></div>
+            <h3 class="stall-label">Description:</h3>
+            <p class="stall-text" id="stall-home-description"></p>
+            <h3 class="stall-label">Menu:</h3>
+            <p class="stall-text stall-muted">No menu items yet.</p>
+          </div>
+        </div>
+
+        <!-- EDIT STALL tab -->
+        <div class="stall-panel" data-stall-tab="edit">
+          <div class="stall-body">
+            <h2 class="stall-name">Big T’s Barbecue</h2>
+            <div class="stall-photos" id="stall-edit-photos"></div>
+            <label class="stall-label" for="stall-description">Description:</label>
+            <textarea class="ne-textarea" id="stall-description" rows="3" maxlength="300"></textarea>
+            <div class="stall-menu-row">
+              <span class="stall-label">Menu:</span>
+              <button class="stall-add-item" type="button">Add Item</button>
+            </div>
+            <button class="stall-save" type="button" id="stall-save">Save</button>
+          </div>
+        </div>
+
+      </section>
+
       <!-- SETTINGS -->
       <section class="page" id="page-settings" data-page="settings" aria-label="Settings">
         <div class="settings-list">
@@ -365,6 +399,8 @@
     <nav class="bottom-nav" aria-label="Main navigation" id="bottom-nav"></nav>
 
     <nav class="bottom-nav employee-nav" aria-label="Employee navigation" id="employee-nav"></nav>
+
+    <nav class="bottom-nav employee-nav vendor-nav" aria-label="Vendor navigation" id="vendor-nav"></nav>
 
     <!-- ===== Time conflict popup (opened by app.js) ===== -->
     <div class="modal-backdrop" id="conflict-modal">
@@ -399,6 +435,19 @@
         <div class="emp-modal-body" id="emp-event-body"></div>
         <div class="modal-actions single">
           <button class="modal-btn primary" type="button" id="emp-event-edit">Edit Event</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Choose-a-photo popup (vendor Edit stall page) ===== -->
+    <div class="modal-backdrop" id="photo-modal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+        <button class="modal-close" type="button" data-photo-close aria-label="Close without changing the photo">✕</button>
+        <h2 class="modal-title" id="photo-modal-title">Choose a photo</h2>
+        <div class="photo-choices" id="photo-choices"></div>
+        <div class="modal-actions photo-actions">
+          <button class="modal-btn" type="button" id="photo-remove" hidden>Remove photo</button>
+          <button class="modal-btn" type="button" data-photo-close>Cancel</button>
         </div>
       </div>
     </div>

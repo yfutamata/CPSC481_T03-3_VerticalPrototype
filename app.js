@@ -14,6 +14,10 @@ const TOPBAR = {
   <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
+  vendor: () => currentArg() ? "" : `
+  <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
+    <img src="images/Settings.svg" alt="" width="30" height="30">
+  </button>`,
   food:   () => `<button class="icon-btn" type="button" data-go="food/search" aria-label="Search food">${ICONS.search}</button>`,
   "food-search": () => "",
   events: () => "",
@@ -49,6 +53,15 @@ function buildEmployeeNav() {
   document.getElementById("employee-nav").innerHTML = EMPLOYEE_NAV_ITEMS.map(item => `
     <button class="nav-item" type="button" data-emp-nav="${item.id}"
             data-go="${item.id === "home" ? "employee" : "employee/" + item.id}">
+      <span class="nav-icon">${navIconHtml(item)}</span>
+      <span class="nav-label">${item.label}</span>
+    </button>`).join("");
+}
+
+function buildVendorNav() {
+  document.getElementById("vendor-nav").innerHTML = VENDOR_NAV_ITEMS.map(item => `
+    <button class="nav-item" type="button" data-stall-nav="${item.id}"
+            data-go="${item.id === "home" ? "vendor" : "vendor/" + item.id}">
       <span class="nav-icon">${navIconHtml(item)}</span>
       <span class="nav-label">${item.label}</span>
     </button>`).join("");
@@ -501,6 +514,152 @@ function initEmpEventPopup() {
     const id = empViewingId;
     closeEmpEventModal();
     if (id) location.hash = `#/employee/events/edit/${id}`;
+  });
+}
+
+/* ===== Vendor: stall home page and edit page ===== */
+const STALL_KEY = "stampede-stall";
+const STALL_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>';
+const STALL_SLOT_NAMES = ["Main photo", "Photo 1", "Photo 2", "Photo 3"];
+
+/* photos[0] is the big photo, photos[1-3] are the small ones. Each is an emoji or null. */
+function newStall() { return { photos: [null, null, null, null], description: "" }; }
+
+function loadStall() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STALL_KEY));
+    if (s && Array.isArray(s.photos) && typeof s.description === "string") {
+      return {
+        photos: [0, 1, 2, 3].map(i => STALL_PHOTOS.some(c => c.emoji === s.photos[i]) ? s.photos[i] : null),
+        description: s.description,
+      };
+    }
+  } catch {}
+  return newStall();
+}
+function saveStall() {
+  try { localStorage.setItem(STALL_KEY, JSON.stringify(stall)); } catch {}
+}
+
+let stall = loadStall();   /* the saved stall, shown on the vendor's home page */
+let stallDraft = null;     /* the copy being changed on the edit page until Save is pressed */
+let stallNotice = "";      /* "Your stall was saved." message on the home page */
+let photoSlot = null;      /* which photo box the popup is choosing for */
+
+function stallPhotoHtml(emoji, size) {
+  return `<span class="stall-photo stall-photo--${size}${emoji ? " is-filled" : ""}" aria-hidden="true">${emoji || ""}</span>`;
+}
+
+function renderStallHome() {
+  document.getElementById("stall-welcome-name").textContent = employee.firstName;
+  const note = document.getElementById("stall-notice");
+  note.textContent = stallNotice;
+  note.hidden = !stallNotice;
+
+  document.getElementById("stall-home-photos").innerHTML = `
+    ${stallPhotoHtml(stall.photos[0], "main")}
+    <div class="stall-photo-row">${stall.photos.slice(1).map(p => stallPhotoHtml(p, "small")).join("")}</div>`;
+
+  const desc = document.getElementById("stall-home-description");
+  desc.textContent = stall.description || "No description yet.";
+  desc.classList.toggle("stall-muted", !stall.description);
+}
+
+function renderStallEdit() {
+  const box = (i, size) => {
+    const emoji = stallDraft.photos[i];
+    return `
+      <button class="stall-photo stall-photo--${size} stall-photo--edit${emoji ? " is-filled" : ""}" type="button"
+              data-stall-photo="${i}" aria-label="${STALL_SLOT_NAMES[i]}: ${emoji ? "change photo" : "choose a photo"}">
+        ${emoji || STALL_CAMERA}
+      </button>`;
+  };
+  document.getElementById("stall-edit-photos").innerHTML = `
+    ${box(0, "main")}
+    <div class="stall-photo-row">${box(1, "small")}${box(2, "small")}${box(3, "small")}</div>`;
+  document.getElementById("stall-description").value = stallDraft.description;
+}
+
+/* Shows the vendor home (#/vendor) or edit page (#/vendor/edit) */
+function showStallTab(arg) {
+  closePhotoModal(false);
+  const tab = arg === "edit" ? "edit" : "home";
+
+  document.querySelectorAll("#page-vendor .stall-panel").forEach(p =>
+    p.classList.toggle("is-active", p.dataset.stallTab === tab));
+  document.querySelectorAll("#vendor-nav .nav-item").forEach(b => {
+    if (b.dataset.stallNav === tab) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+
+  if (tab === "home") {
+    renderStallHome();
+  } else {
+    stallNotice = "";
+    stallDraft = { photos: [...stall.photos], description: stall.description };   /* unsaved changes are dropped when you leave */
+    renderStallEdit();
+  }
+}
+
+function openPhotoModal(slot) {
+  photoSlot = slot;
+  const current = stallDraft.photos[slot];
+  document.getElementById("photo-modal-title").textContent = `Choose a photo (${STALL_SLOT_NAMES[slot].toLowerCase()})`;
+  document.getElementById("photo-choices").innerHTML = STALL_PHOTOS.map(c => `
+    <button class="photo-choice${c.emoji === current ? " is-selected" : ""}" type="button"
+            data-photo-choice="${c.emoji}" aria-label="${c.name}">${c.emoji}</button>`).join("");
+  document.getElementById("photo-remove").hidden = !current;
+  document.getElementById("photo-modal").classList.add("is-open");
+  document.querySelector("#photo-modal .modal-close").focus();   /* nothing changes by accident */
+}
+
+/* Closes the popup without changing anything */
+function closePhotoModal(restoreFocus = true) {
+  const modal = document.getElementById("photo-modal");
+  const wasOpen = modal.classList.contains("is-open");
+  const slot = photoSlot;
+  modal.classList.remove("is-open");
+  photoSlot = null;
+  if (wasOpen && restoreFocus && slot !== null) {
+    document.querySelector(`[data-stall-photo="${slot}"]`)?.focus();
+  }
+}
+
+/* Puts the chosen emoji (or null to remove) in the draft, then closes the popup */
+function applyPhotoChoice(emoji) {
+  const slot = photoSlot;
+  if (slot === null) return;
+  stallDraft.photos[slot] = emoji;
+  closePhotoModal(false);
+  renderStallEdit();
+  document.querySelector(`[data-stall-photo="${slot}"]`)?.focus();
+}
+
+function initStall() {
+  document.getElementById("page-vendor").addEventListener("click", e => {
+    const photoBtn = e.target.closest("[data-stall-photo]");
+    if (photoBtn) openPhotoModal(Number(photoBtn.dataset.stallPhoto));
+  });
+
+  document.getElementById("stall-description").addEventListener("input", e => {
+    stallDraft.description = e.target.value;
+  });
+
+  document.getElementById("photo-modal").addEventListener("click", e => {
+    if (e.target.closest("[data-photo-close]")) { closePhotoModal(); return; }
+    if (e.target.closest("#photo-remove")) { applyPhotoChoice(null); return; }
+    const choice = e.target.closest("[data-photo-choice]");
+    if (choice) applyPhotoChoice(choice.dataset.photoChoice);
+  });
+
+  /* Escape closes the popup without changing anything */
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closePhotoModal(); });
+
+  document.getElementById("stall-save").addEventListener("click", () => {
+    stall = { photos: [...stallDraft.photos], description: stallDraft.description.trim() };
+    saveStall();
+    stallNotice = "Your stall was saved.";
+    location.hash = "#/vendor";
   });
 }
 
@@ -1611,7 +1770,7 @@ function buildMenuPage(v) {
 
 /* ===== Navigation (hash-based so the browser back button works) ===== */
 const SUBPAGES = { login: "Employee Login", settings: "Settings" };
-const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES), "employee"];
+const PAGES = [...NAV_ITEMS.map(n => n.id), ...Object.keys(SUBPAGES), "employee", "vendor"];
 const DEFAULT_PAGE = "home";
 
 /* The route is split on "/": #/schedule/15/add/magic-show -> ["schedule","15","add","magic-show"] */
@@ -1668,6 +1827,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
   const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && i.photos) || null) : null;
   const mapEventRoute = (id === "map" && arg === "place" && sub) ? sub : null;
+  const stallEdit = id === "vendor" && arg === "edit";
   const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? (item === "menu" ? "food-menu" : "food-vendor") : foodSearch ? "food-search" : id;   /* which <section> is shown */
 
   const app = document.querySelector(".app");
@@ -1679,6 +1839,8 @@ function showPage(id, arg = null, sub = null, item = null) {
   app.classList.toggle("is-category", foodCategory !== null);
   app.classList.toggle("is-route", mapVendor !== null || mapEventRoute !== null);
   app.classList.toggle("is-employee", id === "employee");
+  app.classList.toggle("is-stall", id === "vendor");
+  app.classList.toggle("is-stall-edit", stallEdit);
 
   /* Where the back arrow goes */
   const back = document.querySelector(".back-btn");
@@ -1724,7 +1886,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   }
 
   document.getElementById("topbar-title").textContent =
-    isSub ? SUBPAGES[id] : foodCategory ? foodCategory.name : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
+    stallEdit ? "Editing Mode" : isSub ? SUBPAGES[id] : foodCategory ? foodCategory.name : detail ? ev.name : mapEventRoute ? (placeById(mapEventRoute)?.title || "Directions") : mapVendor ? mapVendor.name : view === "food-menu" ? `${vendor.shortName}'s Menu` : vendor ? vendor.name : "";
 
   if (view === "schedule") buildCalendar(day);
   if (view === "add-event") buildAddEventList(day, selectedSlotHour());
@@ -1735,6 +1897,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
   if (id === "employee") showEmployeeTab(arg, sub, item);
+  if (id === "vendor") showStallTab(arg);
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));
   document.querySelectorAll("#bottom-nav .nav-item").forEach(a => {
@@ -1758,10 +1921,15 @@ function renderRoute() {
 
   if (currentPage() !== "login") resetLoginForm();   /* leaving the login page clears it */
 
-  if (currentPage() === "employee" && !employee) {   /* not logged in: go to the login page */
+  const page = currentPage();
+  const isVendorUser = Boolean(employee && employee.role === "vendor");
+  if ((page === "employee" || page === "vendor") && !employee) {   /* not logged in: go to the login page */
     location.replace("#/login");
     return;
   }
+  if (page === "employee" && isVendorUser) { location.replace("#/vendor"); return; }     /* vendors can't open the staff area */
+  if (page === "vendor" && !isVendorUser) { location.replace("#/employee"); return; }    /* staff can't open the vendor area */
+
   closeFoodFilterMenus();
   showPage(currentPage(), currentArg(), currentSub(), currentItem());
 }
@@ -2122,7 +2290,7 @@ document.getElementById("login-form").addEventListener("submit", e => {
 
   if (found) {
     employee = found;
-    location.hash = "#/employee";            /* renderRoute then clears the form */
+    location.hash = found.role === "vendor" ? "#/vendor" : "#/employee";   /* renderRoute then clears the form */
   } else {
     setLoginError(true);
     document.getElementById("login-password").value = "";
@@ -2155,8 +2323,10 @@ document.getElementById("food-search-input").addEventListener("input", e => {
 
 buildNav();
 buildEmployeeNav();
+buildVendorNav();
 initNewEventForm();
 initEmpEventPopup();
+initStall();
 buildFood();
 buildEvents();
 buildLiveEvents();

@@ -108,6 +108,7 @@ const FEATURED_ITEMS = [
 /* ===== Employee accounts (no real security: this is a prototype) ===== */
 const EMPLOYEES = [
   { username: "Bill.Doors", password: "123D00rs", firstName: "Bill" },
+  { username: "Carl.Gary",  password: "Gary321",  firstName: "Carl", role: "vendor" },
 ];
 
 /* Placeholders: the 3rd and 4th events (and their text and times) are made up so the page
@@ -175,4 +176,24 @@ const EMP_VENDORS = [
   { id: "prairie-lemonade", name: "Prairie Lemonade",  description: "Fresh lemonade & iced drinks",   location: "Midway • Stall M18" },
   { id: "trailside-tacos",  name: "Trailside Tacos",   description: "Tacos, bowls & fresh salsa",     location: "Food Row • Stall F04" },
   { id: "sweet-frontier",   name: "Sweet Frontier",    description: "Mini doughnuts & sweet treats",  location: "Food Row • Stall F09" },
+];
+
+/* ===== Vendor stall ===== */
+/* Fake photos for the prototype. The popup on the Edit stall page offers these. */
+const STALL_PHOTOS = [
+  { emoji: "🥩", name: "Cut of meat" },
+  { emoji: "🍔", name: "Hamburger" },
+  { emoji: "🌭", name: "Hot dog" },
+  { emoji: "🍟", name: "Fries" },
+  { emoji: "🍗", name: "Chicken leg" },
+  { emoji: "🍖", name: "Meat on the bone" },
+  { emoji: "🥓", name: "Bacon" },
+  { emoji: "🌽", name: "Corn on the cob" },
+];
+
+/* Vendor bottom navigation: Home and Edit stall */
+const VENDOR_NAV_ITEMS = [
+  NAV_ITEMS.find(n => n.id === "home"),
+  { id: "edit", label: "Edit stall",
+    svg: '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/><path d="M17.5 2.5a2.1 2.1 0 0 1 3 3L12 14l-4 1 1-4 8.5-8.5z"/></svg>' },
 ];
