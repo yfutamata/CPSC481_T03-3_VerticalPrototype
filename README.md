@@ -19,3 +19,47 @@ Schedules persist in this browser's local storage, including an intentionally em
 ## Regression tests
 
 Run `node --test tests/schedule.test.cjs` (no dependencies required).
+
+## Employee management prototype
+
+- To access the employee management pages, click on the **employee login** button at the top right of the homepage.
+- Enter the following credentials:
+  - **Username:** `Bill.Doors`
+  - **Password:** `123D00rs`
+- Click **Login**.
+- There are four navigation buttons for employees: **Home**, **Events**, **Vendors**, and **Tickets**.
+  - **To add a new event:**
+    - Click on the **Events** tab.
+    - Click on the red **Add Event** button.
+    - Fill in all the required fields, scroll down, and click **Confirm**.
+  - **To edit an existing event:**
+    - Click on the **Events** tab.
+    - Click on one of the listed events.
+    - Click on the red **Edit Event** button in the popup.
+    - Change the desired information in the fields, scroll down, and click **Save Changes**.
+  - **To edit a vendor's stall:**
+    - Click on the **Vendors** tab.
+    - Click on one of the listed vendors.
+    - Change the desired information in the fields and click **Save Changes**.
+- **To logout:**
+  - Click on the **Home** tab.
+  - Click on the settings icon.
+  - Click the red **Logout** button.
+
+## Vendor management prototype
+
+- For a vendor to be able to edit their stall, they must login through the employee login.
+- Click on the **employee login** button at the top right of the homepage.
+- Enter the following credentials:
+  - **Username:** `Carl.Gary`
+  - **Password:** `Gary321`
+- Click **Login**.
+- There are two navigation buttons for vendors: **Home** and **Edit stall.**
+  - **To edit a vendor's stall:**
+    - Click on the **Edit stall** tab.
+    - Fill out the vendor information and click save.
+    - When clicking on save, the vendor is taken back to the vendor home, with the changes now visible.
+- **To logout:**
+  - Click the **Home** tab.
+  - Click on the settings icon.
+  - Click the red **Logout** button.
