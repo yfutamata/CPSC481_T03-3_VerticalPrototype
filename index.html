@@ -290,6 +290,7 @@
               <input id="emp-vendors-search" type="search" placeholder="Search vendors" aria-label="Search vendors" autocomplete="off">
             </label>
           </div>
+          <p class="emp-notice" id="emp-vendors-notice" role="status" hidden></p>
           <div class="emp-title-row">
             <h2 class="emp-title">Vendors</h2>
             <span class="emp-count" id="emp-vendors-count" aria-live="polite"></span>
@@ -337,6 +338,51 @@
             <div class="ne-actions">
               <button class="ne-cancel" type="button" data-ne-cancel>Cancel</button>
               <button class="ne-confirm" type="submit">Confirm</button>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- EDIT VENDOR tab (opened by clicking a vendor on the Vendors tab) -->
+        <div class="emp-panel emp-form-panel" data-emp-tab="edit-vendor">
+          <button class="ev-back" type="button" data-go="employee/vendors">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            All Vendors
+          </button>
+          <h2 class="emp-title ev-title">Edit Vendor</h2>
+
+          <form class="ev-form" id="edit-vendor-form" novalidate>
+
+            <div class="ev-field">
+              <label class="ne-label" for="ev-name">Vendor Name</label>
+              <input class="ne-input" id="ev-name" type="text" autocomplete="off" aria-describedby="ev-name-error">
+              <p class="ne-error" id="ev-name-error" role="alert" hidden></p>
+            </div>
+
+            <div class="ev-field">
+              <label class="ne-label" for="ev-description">Description</label>
+              <textarea class="ne-textarea" id="ev-description" rows="3" aria-describedby="ev-description-error"></textarea>
+              <p class="ne-error" id="ev-description-error" role="alert" hidden></p>
+            </div>
+
+            <div class="ev-field">
+              <label class="ne-label" for="ev-location">Location</label>
+              <input class="ne-input" id="ev-location" type="text" autocomplete="off" aria-describedby="ev-location-error">
+              <p class="ne-error" id="ev-location-error" role="alert" hidden></p>
+            </div>
+
+            <div class="ev-menu" role="group" aria-labelledby="ev-menu-title">
+              <div class="ev-menu-head">
+                <h3 class="ev-menu-title" id="ev-menu-title">Menu</h3>
+                <span class="ev-menu-count" id="ev-menu-count" aria-live="polite"></span>
+              </div>
+              <ul class="ev-menu-list" id="ev-menu-list"></ul>
+              <button class="ev-add-item" type="button" id="ev-add-item">+ Add Menu Item</button>
+            </div>
+
+            <div class="ne-actions">
+              <button class="ne-cancel" type="button" data-go="employee/vendors">Cancel</button>
+              <button class="ne-confirm" type="submit">Save Changes</button>
             </div>
 
           </form>
@@ -468,6 +514,30 @@
         <div class="modal-actions single">
           <button class="modal-btn primary" type="button" id="emp-event-edit">Edit Event</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ===== Menu item popup (add or edit one menu item) ===== -->
+    <div class="modal-backdrop" id="vendor-item-modal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ev-item-title">
+        <button class="modal-close" type="button" data-ev-modal-close aria-label="Close">✕</button>
+        <h2 class="modal-title" id="ev-item-title">Add Menu Item</h2>
+
+        <form id="ev-item-form" novalidate>
+          <label class="ne-label" for="ev-item-name">Item Name</label>
+          <input class="ne-input" id="ev-item-name" type="text" autocomplete="off" aria-describedby="ev-item-error">
+
+          <label class="ne-label ev-label-gap" for="ev-item-price">Price</label>
+          <input class="ne-input" id="ev-item-price" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-describedby="ev-item-price-hint ev-item-error">
+          <p class="ne-hint" id="ev-item-price-hint">Format: 0.00 (for example, 16.00)</p>
+
+          <p class="ne-error" id="ev-item-error" role="alert" hidden></p>
+
+          <div class="modal-actions ev-modal-actions">
+            <button class="modal-btn" type="button" data-ev-modal-close>Cancel</button>
+            <button class="modal-btn primary" type="submit">Save</button>
+          </div>
+        </form>
       </div>
     </div>
 

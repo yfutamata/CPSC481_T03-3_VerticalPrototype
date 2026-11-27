@@ -172,10 +172,34 @@ const EMP_TICKETS = [
 ];
 
 const EMP_VENDORS = [
-  { id: "big-ts-barbeque",  name: "Big T's barbeque",  description: "Slow-smoked meats & sides",      location: "Midway • Stall M12" },
-  { id: "prairie-lemonade", name: "Prairie Lemonade",  description: "Fresh lemonade & iced drinks",   location: "Midway • Stall M18" },
-  { id: "trailside-tacos",  name: "Trailside Tacos",   description: "Tacos, bowls & fresh salsa",     location: "Food Row • Stall F04" },
-  { id: "sweet-frontier",   name: "Sweet Frontier",    description: "Mini doughnuts & sweet treats",  location: "Food Row • Stall F09" },
+  { id: "big-ts-barbeque", name: "Big T's barbeque",
+    description: "Slow-smoked brisket, pulled pork and classic barbeque sides.",
+    location: "Midway • Stall M12",
+    menu: [
+      { id: "brisket-sandwich",      name: "Brisket sandwich",      price: "$16.00" },
+      { id: "pulled-pork-sandwich",  name: "Pulled pork sandwich",  price: "$14.00" },
+    ] },
+  { id: "prairie-lemonade", name: "Prairie Lemonade",
+    description: "Fresh lemonade & iced drinks",
+    location: "Midway • Stall M18",
+    menu: [
+      { id: "classic-lemonade",      name: "Classic lemonade",      price: "$6.00" },
+      { id: "strawberry-iced-tea",   name: "Strawberry iced tea",   price: "$6.50" },
+    ] },
+  { id: "trailside-tacos", name: "Trailside Tacos",
+    description: "Tacos, bowls & fresh salsa",
+    location: "Food Row • Stall F04",
+    menu: [
+      { id: "street-tacos",          name: "Street tacos (3)",      price: "$12.00" },
+      { id: "burrito-bowl",          name: "Burrito bowl",          price: "$13.50" },
+    ] },
+  { id: "sweet-frontier", name: "Sweet Frontier",
+    description: "Mini doughnuts & sweet treats",
+    location: "Food Row • Stall F09",
+    menu: [
+      { id: "mini-doughnuts",        name: "Mini doughnuts (12)",   price: "$9.00" },
+      { id: "cinnamon-churros",      name: "Cinnamon sugar churros", price: "$8.00" },
+    ] },
 ];
 
 /* ===== Vendor stall ===== */

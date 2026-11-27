@@ -156,17 +156,24 @@ function renderEmpTickets() {
     : `<li class="empty-state">No ride ticket bundles match your search.</li>`;
 }
 
+let vendorNotice = "";   /* message shown on the Vendors tab after a vendor is saved */
+
 function renderEmpVendors() {
+  const note = document.getElementById("emp-vendors-notice");
+  note.textContent = vendorNotice;
+  note.hidden = !vendorNotice;
+
   const items = EMP_VENDORS.filter(v => empMatches(empQuery.vendors, v.name, v.description, v.location));
   document.getElementById("emp-vendors-count").textContent = `${items.length} available`;
   document.getElementById("emp-vendors-list").innerHTML = items.length
     ? items.map(v => `
       <li>
-        <button class="emp-event emp-event--compact emp-event--edit" type="button" data-emp-vendor="${v.id}">
+        <button class="emp-event emp-event--compact emp-event--edit" type="button"
+                data-emp-vendor="${v.id}" data-go="employee/vendors/edit/${v.id}">
           <span class="emp-event-text">
-            <strong>${v.name}</strong>
-            <span class="emp-event-desc">${v.description}</span>
-            <span class="emp-event-meta">${v.location}</span>
+            <strong>${empEscape(v.name)}</strong>
+            <span class="emp-event-desc">${empEscape(v.description)}</span>
+            <span class="emp-event-meta">${empEscape(v.location)}</span>
           </span>
           ${EMP_BAR}
           <span class="emp-edit" aria-hidden="true">${EMP_PENCIL}<span>Edit</span></span>
@@ -177,11 +184,15 @@ function renderEmpVendors() {
 
 function showEmployeeTab(arg, sub, item) {
   closeEmpEventModal();
+  closeVendorItemModal();
 
   const editing = (arg === "events" && sub === "edit") ? (EMP_EVENTS.find(e => e.id === item) || null) : null;
+  const editingVendor = (arg === "vendors" && sub === "edit") ? (EMP_VENDORS.find(v => v.id === item) || null) : null;
+
   const tab = (arg === "events" && (sub === "new" || editing)) ? "new-event"
+            : editingVendor ? "edit-vendor"
             : EMP_TABS.includes(arg) ? arg : "home";
-  const navTab = tab === "new-event" ? "events" : tab;   /* the Events tab stays highlighted */
+  const navTab = tab === "new-event" ? "events" : tab === "edit-vendor" ? "vendors" : tab;   /* keep the parent tab highlighted */
 
   document.querySelectorAll(".emp-panel").forEach(p =>
     p.classList.toggle("is-active", p.dataset.empTab === tab));
@@ -192,6 +203,7 @@ function showEmployeeTab(arg, sub, item) {
   });
 
   if (tab !== "events") empNotice = "";
+  if (tab !== "vendors") vendorNotice = "";
   if (tab === "home") buildEmployeeHome();
   if (tab === "events") renderEmpEvents();
   if (tab === "tickets") renderEmpTickets();
@@ -200,6 +212,10 @@ function showEmployeeTab(arg, sub, item) {
     if (editing) loadEventIntoForm(editing);
     else if (neEditingId !== null) resetNewEventForm();   /* it was an edit form: start a blank one */
     document.getElementById("ne-name").focus();
+  }
+  if (tab === "edit-vendor") {
+    loadVendorIntoForm(editingVendor);
+    document.getElementById("ev-name").focus();
   }
 }
 
@@ -514,6 +530,175 @@ function initEmpEventPopup() {
     const id = empViewingId;
     closeEmpEventModal();
     if (id) location.hash = `#/employee/events/edit/${id}`;
+  });
+}
+
+/* ===== Employee: Edit Vendor form ===== */
+let evEditingId = null;   /* the vendor being edited */
+let evMenu = [];          /* a working copy of its menu: only saved when Save Changes is pressed */
+let evItemId = null;      /* the menu item open in the popup, or null when adding a new one */
+let evUid = 0;
+
+const EV_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v5M14 11v5"/></svg>';
+
+function clearEvErrors() {
+  document.querySelectorAll("#edit-vendor-form .is-invalid").forEach(x => { x.classList.remove("is-invalid"); x.removeAttribute("aria-invalid"); });
+  document.querySelectorAll("#edit-vendor-form .ne-error").forEach(p => { p.hidden = true; p.textContent = ""; });
+}
+
+function renderEvMenu() {
+  document.getElementById("ev-menu-count").textContent = `${evMenu.length} ${evMenu.length === 1 ? "item" : "items"}`;
+  document.getElementById("ev-menu-list").innerHTML = evMenu.length
+    ? evMenu.map(m => `
+      <li class="ev-item">
+        <div class="ev-item-text"><strong>${empEscape(m.name)}</strong><span>${empEscape(m.price)}</span></div>
+        <button class="ev-link" type="button" data-ev-edit-item="${m.id}" aria-label="Edit ${empEscape(m.name)}">${EMP_PENCIL}Edit</button>
+        <button class="ev-trash" type="button" data-ev-delete-item="${m.id}" aria-label="Delete ${empEscape(m.name)}">${EV_TRASH}</button>
+      </li>`).join("")
+    : `<li class="empty-state">No menu items yet.</li>`;
+}
+
+/* Fills the form with a saved vendor */
+function loadVendorIntoForm(v) {
+  evEditingId = v.id;
+  document.getElementById("ev-name").value = v.name;
+  document.getElementById("ev-description").value = v.description;
+  document.getElementById("ev-location").value = v.location;
+  evMenu = (v.menu || []).map(m => ({ ...m }));
+  clearEvErrors();
+  renderEvMenu();
+}
+
+/* ----- the menu item popup ----- */
+function openVendorItemModal(itemId) {
+  evItemId = itemId;
+  const item = itemId ? evMenu.find(m => m.id === itemId) : null;
+
+  document.getElementById("ev-item-title").textContent = item ? "Edit Menu Item" : "Add Menu Item";
+  document.getElementById("ev-item-name").value = item ? item.name : "";
+  document.getElementById("ev-item-price").value = item ? item.price.replace(/^\$/, "") : "";
+  clearEvItemError();
+
+  document.getElementById("vendor-item-modal").classList.add("is-open");
+  document.getElementById("ev-item-name").focus();
+}
+
+function closeVendorItemModal() {
+  evItemId = null;
+  document.getElementById("vendor-item-modal").classList.remove("is-open");
+}
+
+function clearEvItemError() {
+  ["ev-item-name", "ev-item-price"].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove("is-invalid");
+    el.removeAttribute("aria-invalid");
+  });
+  const err = document.getElementById("ev-item-error");
+  err.hidden = true;
+  err.textContent = "";
+}
+
+/* Checks the vendor form. Returns the values, or null (after showing messages) if something is missing. */
+function validateVendorForm() {
+  let firstBad = null;
+  const read = (id, message) => {
+    const el = document.getElementById(id);
+    const value = el.value.trim();
+    if (!value) {
+      el.classList.add("is-invalid");
+      el.setAttribute("aria-invalid", "true");
+      const err = document.getElementById(`${id}-error`);
+      err.textContent = message;
+      err.hidden = false;
+      if (!firstBad) firstBad = el;
+    }
+    return value;
+  };
+
+  const name = read("ev-name", "Enter a name for the vendor.");
+  const description = read("ev-description", "Enter a description for the vendor.");
+  const place = read("ev-location", "Enter a location for the stall.");
+
+  if (firstBad) { firstBad.focus(); return null; }
+  return { name, description, location: place };
+}
+
+function initEditVendorForm() {
+  const form = document.getElementById("edit-vendor-form");
+
+  /* Typing in a field clears its error message */
+  form.addEventListener("input", e => {
+    const el = e.target;
+    el.classList.remove("is-invalid");
+    el.removeAttribute("aria-invalid");
+    const err = document.getElementById(`${el.id}-error`);
+    if (err) { err.hidden = true; err.textContent = ""; }
+  });
+
+  /* Edit and delete buttons on the menu items */
+  document.getElementById("ev-menu-list").addEventListener("click", e => {
+    const editBtn = e.target.closest("[data-ev-edit-item]");
+    if (editBtn) { openVendorItemModal(editBtn.dataset.evEditItem); return; }
+
+    const delBtn = e.target.closest("[data-ev-delete-item]");
+    if (delBtn) {
+      evMenu = evMenu.filter(m => m.id !== delBtn.dataset.evDeleteItem);
+      renderEvMenu();
+      document.getElementById("ev-add-item").focus();   /* so keyboard focus is not lost */
+    }
+  });
+
+  document.getElementById("ev-add-item").addEventListener("click", () => openVendorItemModal(null));
+
+  /* Save Changes: nothing is kept until this is pressed (Cancel discards everything) */
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const result = validateVendorForm();
+    if (!result) return;
+
+    /* Kept in memory only: it is gone after a page reload */
+    const v = EMP_VENDORS.find(x => x.id === evEditingId);
+    if (v) Object.assign(v, { ...result, menu: evMenu.map(m => ({ ...m })) });
+    vendorNotice = `"${result.name}" was updated successfully.`;
+    location.hash = "#/employee/vendors";
+  });
+
+  /* ----- the menu item popup ----- */
+  document.querySelectorAll("[data-ev-modal-close]").forEach(b => b.addEventListener("click", closeVendorItemModal));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeVendorItemModal(); });
+
+  const itemForm = document.getElementById("ev-item-form");
+  itemForm.addEventListener("input", clearEvItemError);
+  itemForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const nameEl = document.getElementById("ev-item-name");
+    const priceEl = document.getElementById("ev-item-price");
+    const name = nameEl.value.trim();
+    const priceText = priceEl.value.trim();
+
+    const fail = (el, message) => {
+      el.classList.add("is-invalid");
+      el.setAttribute("aria-invalid", "true");
+      const err = document.getElementById("ev-item-error");
+      err.textContent = message;
+      err.hidden = false;
+      el.focus();
+    };
+
+    if (!name) { fail(nameEl, "Enter a name for the menu item."); return; }
+    if (!priceText) { fail(priceEl, "Enter a price."); return; }
+    if (!/^\$?\d{1,4}(\.\d{1,2})?$/.test(priceText)) { fail(priceEl, "Enter the price as a number, for example 16.00."); return; }
+
+    const price = `$${Number(priceText.replace("$", "")).toFixed(2)}`;
+    if (evItemId) {
+      const m = evMenu.find(x => x.id === evItemId);
+      if (m) { m.name = name; m.price = price; }
+    } else {
+      evMenu.push({ id: `item-${Date.now()}-${++evUid}`, name, price });
+    }
+    closeVendorItemModal();
+    renderEvMenu();
   });
 }
 
@@ -2496,6 +2681,7 @@ buildEmployeeNav();
 buildVendorNav();
 initNewEventForm();
 initEmpEventPopup();
+initEditVendorForm();
 initStall();
 buildFood();
 buildEvents();
