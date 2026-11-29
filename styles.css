@@ -1577,6 +1577,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
 }
 .modal-text { margin: 0 0 16px; font-size: 16px; line-height: 1.35; }
+.forgot-password-message a { color: #1a6fd0; }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-btn {
   height: 44px;

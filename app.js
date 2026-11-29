@@ -1190,6 +1190,7 @@ function closeModals() {
   viewing = null;
   document.getElementById("conflict-modal").classList.remove("is-open");
   document.getElementById("event-modal").classList.remove("is-open");
+  document.getElementById("forgot-password-modal").classList.remove("is-open");
 }
 
 function deleteEvent(ev) {
@@ -2630,8 +2631,9 @@ document.addEventListener("keydown", e => {
   if (e.key === "Tab") {
     const modal = document.querySelector(".modal-backdrop.is-open");
     if (!modal) return;
-    const buttons = [...modal.querySelectorAll("button")];
-    const first = buttons[0], last = buttons[buttons.length - 1];
+    const focusable = [...modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (!first) return;
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
@@ -2651,6 +2653,11 @@ document.getElementById("login-form").addEventListener("submit", e => {
     document.getElementById("login-password").value = "";
     document.getElementById("login-username").focus();
   }
+});
+document.getElementById("forgot-password").addEventListener("click", () => {
+  const modal = document.getElementById("forgot-password-modal");
+  modal.classList.add("is-open");
+  modal.querySelector(".modal-close").focus();
 });
 document.querySelectorAll("[data-event-search]").forEach(input => input.addEventListener("input", e => {
   eventQuery = e.target.value;

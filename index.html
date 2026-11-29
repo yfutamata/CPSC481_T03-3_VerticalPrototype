@@ -215,7 +215,9 @@
       <!-- EMPLOYEE LOGIN -->
       <section class="page" id="page-login" data-page="login" aria-label="Employee login">
         <form class="login-form" id="login-form" novalidate>
-          <p class="login-error" id="login-error" role="alert" hidden>invalid username or password, please try again or visit calgarystampede.com/contact for assistance</p>
+          <p class="login-error" id="login-error" role="alert" hidden>
+            Invalid username or password. Visit <a href="https://calgarystampede.com/contact" target="_blank" rel="noopener noreferrer">calgarystampede.com/contact</a> for assistance.
+          </p>
 
           <label for="login-username">Username</label>
           <input id="login-username" name="username" type="text" autocomplete="username" aria-describedby="login-error">
@@ -550,6 +552,20 @@
         <div class="modal-actions photo-actions">
           <button class="modal-btn" type="button" id="photo-remove" hidden>Remove photo</button>
           <button class="modal-btn" type="button" data-photo-close>Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Forgot password help ===== -->
+    <div class="modal-backdrop" id="forgot-password-modal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="forgot-password-title">
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">✕</button>
+        <h2 class="modal-title" id="forgot-password-title">Forgot password?</h2>
+        <p class="modal-text forgot-password-message">
+          Visit <a href="https://calgarystampede.com/contact" target="_blank" rel="noopener noreferrer">calgarystampede.com/contact</a> for assistance.
+        </p>
+        <div class="modal-actions single">
+          <button class="modal-btn primary" type="button" data-close-modal>Close</button>
         </div>
       </div>
     </div>
