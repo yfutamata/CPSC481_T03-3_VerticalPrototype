@@ -21,6 +21,25 @@ For the purposes of this prototype, all pages are able to be viewed upon. Howeve
 
 Serve this directory with `python3 -m http.server 8000`, then open http://localhost:8000.
 
+
+## Walkthrough
+An ideal walkthrough is as follows:
+- Click a live event from the home page and go to the map
+- Get the directions for the event you clicked or interact with an icon for those directions
+- Go to the foods page and explore with the filters inside the different food sections
+- Search or click "Fries" and go to "Tunreef Foods"
+- Click "Checkout Menu"
+- Scroll down and click get directions
+- Go to the events page and search for an event you want to add
+- Click on an event you want and "View in Schedule"
+- It will take you to the schedule page where you can see the event and other events listed.
+- You are free to click the + to add an event on the same timeframe to have simultaneous events at the time
+- You can also click the days on the upper row to get the daily schedule
+  - See schedule prototype below for more details on it's functionality
+- Return to home and click Employee Login
+- See below vendor management prototype and employee management prototype for instructions
+- Anything you create should be interactable upon logout of the employee and returning to the regular user screen.
+
 ## Schedule prototype
 
 - The ten prototype dates (July 10–19, not official festival dates) are split into July 10–14 and July 15–19. Use the title's arrows to switch between these two five-day pages.
