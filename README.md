@@ -26,6 +26,7 @@ Serve this directory with `python3 -m http.server 8000`, then open http://localh
 An ideal walkthrough is as follows:
 - Click a live event from the home page and go to the map
 - Get the directions for the event you clicked or interact with an icon for those directions
+  - Here the map can be zoomed in and out, with multiple events and stalls able to be seen here
 - Go to the foods page and explore with the filters inside the different food sections
 - Search or click "Fries" and go to "Tunreef Foods"
 - Click "Checkout Menu"
