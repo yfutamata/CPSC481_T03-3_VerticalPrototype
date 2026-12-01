@@ -1432,7 +1432,9 @@ function eventBlocks(events, showNames, hour, layout) {
     return `<button class="slot-event${showNames ? "" : " is-compact"}" type="button" data-event-id="${ev.id}" ` +
       `aria-label="${ev.name}, ${ev.dateTime}" title="${ev.name}, ${ev.dateTime}" ` +
       `style="background:${ev.colour};left:${layout.lanes.get(ev.id) * 100 / count}%;width:${100 / count}%;top:${top}%;height:${height}%">` +
-      `<span class="slot-event-title">${ev.name}</span></button>`;
+      (showNames
+        ? `<span class="slot-event-title">${ev.name}</span>`
+        : `<span class="slot-event-symbol" aria-hidden="true">${(ev.emoji || "•").replace(/[\uFE0E\uFE0F]/g, "")}\uFE0E</span>`) + `</button>`;
   }).join("")}</div>`;
 }
 

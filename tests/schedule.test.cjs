@@ -74,13 +74,20 @@ test('half-hour showings render in both intersecting hourly cells', () => {
   assert.match(html(16), /top:0%;height:50%/);
 });
 
-test('overview blocks show event titles rather than emojis', () => {
+test('overview blocks show text-presentation symbols; day blocks retain event titles', () => {
   const run = fixture();
   run('schedule = ["magic-show"]');
   const html = run('eventBlocks(scheduledOn(15), false, 10, eventLanes(15))');
-  assert.match(html, /class="slot-event-title">Magic Show<\/span>/);
-  assert.ok(!html.includes('🎩'));
+  assert.match(html, /class="slot-event-symbol" aria-hidden="true">🎩\uFE0E<\/span>/);
+  assert.ok(!html.includes('class="slot-event-title"'));
   assert.match(html, /aria-label="Magic Show, July 15/);
+  const dayHtml = run('eventBlocks(scheduledOn(15), true, 10, eventLanes(15))');
+  assert.match(dayHtml, /class="slot-event-title">Magic Show<\/span>/);
+  assert.ok(!dayHtml.includes('slot-event-symbol'));
+  run('schedule = ["motorcycle-performance"]');
+  const motorcycle = run('eventBlocks(scheduledOn(15), false, 11, eventLanes(15))');
+  assert.ok(!motorcycle.includes('\uFE0F'));
+  assert.ok(motorcycle.includes('\uFE0E'));
 });
 
 test('festival browsing contains exactly ten dates on two five-day pages', () => {
