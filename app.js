@@ -1049,6 +1049,10 @@ function logout() {
   location.hash = "#/home";
 }
 
+function isFoodVendor(item) {
+  return Boolean(item.photos || item.vendorManaged);
+}
+
 function buildFood() {
   document.getElementById("category-grid").innerHTML = FOOD_CATEGORIES.map(c => `
     <button class="category-card" type="button" data-go="food/category/${c.id}">
@@ -1068,8 +1072,8 @@ function renderFoodPage(category) {
     const items = FOOD_ITEMS.filter(item => item.category === category.id && matchesFood(item, false));
     document.getElementById("food-category-list").innerHTML = items.length
       ? items.map(item => {
-        const tag = item.photos ? "button" : "article";
-        const action = item.photos ? `type="button" data-go="food/search/${item.id}"` : "";
+        const tag = isFoodVendor(item) ? "button" : "article";
+        const action = isFoodVendor(item) ? `type="button" data-go="food/search/${item.id}"` : "";
         return `
         <li>
           <${tag} class="event-card" ${action}>
@@ -1712,6 +1716,13 @@ function findNearestAmenity(origin, placeType) {
   return best ? { place: best, meters: Math.max(20, Math.round(bestDist / 10) * 10) } : null;
 }
 
+function getMapPlaceDescription(place) {
+  if (place.details && place.details.vendorId === "big-ts-barbeque") {
+    return loadStall().description.trim() || "No description added yet.";
+  }
+  return place.description || "";
+}
+
 function renderPinModal(place, highlightEvents = false) {
   const modal = document.getElementById("map-modal");
   if (!modal || !place) return;
@@ -1780,7 +1791,7 @@ function renderPinModal(place, highlightEvents = false) {
     </div>
     <div class="map-modal__content" id="map-modal-scroll">
       <h2 class="map-modal__title" id="map-modal-title">${place.title}</h2>
-      <p class="map-modal__description">${place.description}</p>
+      <p class="map-modal__description">${empEscape(getMapPlaceDescription(place))}</p>
       ${hoursHtml}
       ${eventsHtml}
       <div class="map-modal__details" id="map-modal-details" ${mapState.detailsExpanded ? "" : "hidden"}>
@@ -1866,7 +1877,7 @@ function renderMapSearchResults(query) {
   const matches = q
     ? pool.filter(p => {
         const eventText = (p.events || []).map(e => `${e.title} ${e.category}`).join(" ");
-        const hay = `${p.title} ${p.placeTypes.join(" ")} ${p.categories.join(" ")} ${p.description} ${eventText}`.toLowerCase();
+      const hay = `${p.title} ${p.placeTypes.join(" ")} ${p.categories.join(" ")} ${getMapPlaceDescription(p)} ${eventText}`.toLowerCase();
         return hay.includes(q);
       })
     : pool.filter(p => p.events && p.events.length > 0);
@@ -2119,8 +2130,8 @@ function renderFoodSearch() {
   const items = FOOD_ITEMS.filter(matchesFood);
   document.getElementById("food-list").innerHTML = items.length
       ? items.map(i => {
-        const tag = i.photos ? "button" : "article";
-        const action = i.photos ? `type="button" data-go="food/search/${i.id}"` : "";
+        const tag = isFoodVendor(i) ? "button" : "article";
+        const action = isFoodVendor(i) ? `type="button" data-go="food/search/${i.id}"` : "";
         return `
         <li>
           <${tag} class="event-card" ${action}>
@@ -2133,6 +2144,34 @@ function renderFoodSearch() {
 }
 
 function buildVendorPage(v) {
+  if (v.vendorManaged) {
+    const savedStall = loadStall();
+    const photos = savedStall.photos.map((photo, index) => photo
+      ? `<span class="vendor-photo${photo === "T" ? " vendor-photo--logo" : ""}" role="img" aria-label="${photo === "T" ? "Big T's logo" : `Stall photo ${index + 1}`}">${empEscape(photo)}</span>`
+      : "").filter(Boolean).join("");
+    const description = savedStall.description.trim()
+      ? empEscape(savedStall.description)
+      : "No description added yet.";
+
+    document.getElementById("vendor-body").innerHTML = `
+      <div class="vendor-photos${photos ? "" : " is-empty"}">
+        ${photos || `<p class="vendor-photo-empty">No stall photos added yet.</p>`}
+      </div>
+      <section class="featured-prices" aria-label="Stall description">
+        <h2>About ${empEscape(v.name)}</h2>
+        <p class="vendor-description">${description}</p>
+      </section>
+      <section class="featured-prices" aria-label="Menu">
+        <h2>Menu</h2>
+        <ul class="stall-menu-list">${stallMenuHtml(savedStall.menu, false)}</ul>
+      </section>
+      <div class="vendor-buttons">
+        <button class="grey-btn" type="button" data-go="food/search/${v.id}/menu">View Menu</button>
+        <button class="grey-btn" type="button" data-go="map/${v.id}/vendor">Get Directions</button>
+      </div>`;
+    return;
+  }
+
   document.getElementById("vendor-body").innerHTML = `
     <div class="vendor-photos">
       ${v.photos.map(p => `<span class="vendor-photo" aria-hidden="true">${p}</span>`).join("")}
@@ -2149,6 +2188,15 @@ function buildVendorPage(v) {
 }
 
 function buildMenuPage(v) {
+  if (v.vendorManaged) {
+    const savedStall = loadStall();
+    document.getElementById("menu-body").innerHTML = `
+      <h2 class="section-title">${empEscape(v.name)} Menu</h2>
+      <ul class="stall-menu-list">${stallMenuHtml(savedStall.menu, false)}</ul>
+      <button class="get-directions-btn" type="button" data-go="map/${v.id}/menu">Get Directions</button>`;
+    return;
+  }
+
   document.getElementById("menu-body").innerHTML = `
     <img class="menu-img" src="${v.menu}"
          alt="${v.shortName}'s menu. Loaded fries and other items, prices not yet listed. All items are nut free.">
@@ -2211,8 +2259,8 @@ function showPage(id, arg = null, sub = null, item = null) {
   const foodCategory = id === "food" && arg === "category"
     ? FOOD_CATEGORIES.find(category => category.id === sub) || null
     : null;
-  const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && i.photos) || null) : null;
-  const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && i.photos) || null) : null;
+  const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && isFoodVendor(i)) || null) : null;
+  const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && isFoodVendor(i)) || null) : null;
   const mapEventRoute = (id === "map" && arg === "place" && sub) ? sub : null;
   const stallEdit = id === "vendor" && arg === "edit";
   const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? (item === "menu" ? "food-menu" : "food-vendor") : foodSearch ? "food-search" : id;   /* which <section> is shown */

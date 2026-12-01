@@ -17,6 +17,7 @@ const NAV_ITEMS = [
 const FOOD_CATEGORIES = [
   { id: "fries",    name: "Fries",    emoji: "🍟" },
   { id: "burgers",  name: "Burgers",  emoji: "🍔" },
+  { id: "barbecue", name: "Barbecue", emoji: "🍖" },
   { id: "drinks",   name: "Drinks",   emoji: "🥤" },
   { id: "pizza",    name: "Pizza",    emoji: "🍕" },
   { id: "chicken",  name: "Chicken",  emoji: "🍗" },
@@ -85,6 +86,7 @@ const FOOD_FILTERS = ["Nut Free", "Vegetarian", "Vegan", "Gluten Free"];
 /* Sample vendors for the food prototype. Filters match the vendor tags. */
 const FOOD_ITEMS = [
   { id: "tunreef",        name: "Tunreef Foods",       shortName: "Tunreef",       category: "fries",    emoji: "🍟", tags: ["Sides", "Classic", "Nut Free"], photos: ["🍟", "🍔", "🥤"], menu: "images/Food_menu.svg", mapPlaceId: "tunreef-foods" },
+  { id: "big-ts-barbeque", name: "Big T's Barbecue", shortName: "Big T's", category: "barbecue", emoji: "🍖", tags: ["BBQ", "Brisket", "Pulled pork", "Midway"], vendorManaged: true, mapPlaceId: "big-ts-barbeque" },
   { id: "golden-fries",   name: "Golden Kettle Fries", category: "fries",    emoji: "🍟", tags: ["Sides", "Nut Free", "Vegan"] },
   { id: "prairie-burger", name: "Prairie Burger Co.",  category: "burgers",  emoji: "🍔", tags: ["Beef", "Quick bite"] },
   { id: "garden-stack",   name: "Garden Stack",        category: "burgers",  emoji: "🍔", tags: ["Vegetarian", "Vegan", "Gluten Free"] },

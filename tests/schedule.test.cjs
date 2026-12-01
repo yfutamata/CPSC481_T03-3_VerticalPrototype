@@ -26,6 +26,25 @@ test('every displayed day has showings and every default appointment resolves', 
   assert.equal(run('SCHEDULE_EVENTS.every(ev => MAP_DATA.places.some(p => p.id === ev.mapPlaceId))'), true);
 });
 
+test("Big T's Barbecue is represented as a food venue on the map", () => {
+  const run = fixture();
+  assert.equal(run('MAP_DATA.places.filter(p => p.id === "big-ts-barbeque").length'), 1);
+  assert.equal(run('MAP_DATA.places.find(p => p.id === "big-ts-barbeque").title'), "Big T's Barbecue");
+  assert.equal(run('["Food & Drinks", "Venue"].every(type => MAP_DATA.places.find(p => p.id === "big-ts-barbeque").placeTypes.includes(type))'), true);
+  assert.equal(run('MAP_DATA.places.find(p => p.id === "big-ts-barbeque").categories.includes("Food & Drinks")'), true);
+  assert.equal(run('MAP_DATA.places.find(p => p.id === "big-ts-barbeque").details.vendorId'), "big-ts-barbeque");
+});
+
+test("Big T's Barbecue is listed under a food category with searchable menu terms", () => {
+  const run = fixture();
+  assert.equal(run('FOOD_CATEGORIES.some(category => category.id === "barbecue")'), true);
+  assert.equal(run('FOOD_ITEMS.filter(item => item.id === "big-ts-barbeque").length'), 1);
+  assert.equal(run('FOOD_ITEMS.find(item => item.id === "big-ts-barbeque").category'), "barbecue");
+  assert.equal(run('FOOD_ITEMS.find(item => item.id === "big-ts-barbeque").vendorManaged'), true);
+  assert.equal(run('FOOD_ITEMS.find(item => item.id === "big-ts-barbeque").mapPlaceId'), "big-ts-barbeque");
+  assert.equal(run(`["Big T's Barbecue", "BBQ", "Brisket", "Pulled pork"].every(term => { const item = FOOD_ITEMS.find(food => food.id === "big-ts-barbeque"); return [item.name, ...item.tags].some(text => text.toLowerCase().includes(term.toLowerCase())); })`), true);
+});
+
 test('storage preserves an empty schedule and removes duplicate or unknown IDs', () => {
   assert.equal(fixture('[]')('schedule.length'), 0);
   assert.equal(fixture('["magic-show","magic-show","unknown"]')('schedule.join(",")'), 'magic-show');

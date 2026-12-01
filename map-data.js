@@ -6310,6 +6310,32 @@ const MAP_DATA = {
       }
     },
     {
+      "id": "big-ts-barbeque",
+      "title": "Big T's Barbecue",
+      "lat": 51.036567,
+      "lng": -114.055192,
+      "x": 45.2,
+      "y": 45.2,
+      "placeTypes": [
+        "Food & Drinks",
+        "Venue"
+      ],
+      "categories": [
+        "Food & Drinks"
+      ],
+      "pinKind": "food",
+      "description": "Midway vendor stall M12 serving slow-smoked brisket, pulled pork, and classic barbecue sides.",
+      "image": "",
+      "hours": [],
+      "events": [],
+      "details": {
+        "accessibility": "Accessible ground-level park access.",
+        "entryGate": "Victoria Park Entry or Stampede Trail Entry",
+        "highlights": "Midway • Stall M12 • Barbecue",
+        "vendorId": "big-ts-barbeque"
+      }
+    },
+    {
       "id": "first-aid-bmo",
       "title": "First Aid (BMO Plaza)",
       "x": 45.2,

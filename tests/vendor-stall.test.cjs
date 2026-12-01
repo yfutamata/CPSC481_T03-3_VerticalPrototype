@@ -124,3 +124,79 @@ test('an edit can keep its own name but cannot take another menu item name', () 
   assert.equal(vm.runInContext('stallDraft.menu[0].name', context), 'First item');
   assert.equal(vm.runInContext('location.hash', context), '');
 });
+
+test('the food search links to the managed stall profile', () => {
+  const list = { innerHTML: '' };
+  const context = vm.createContext({
+    document: { getElementById: () => list },
+    renderFoodFilters() {},
+    matchesFood: () => true,
+    isFoodVendor: item => Boolean(item.photos || item.vendorManaged),
+    FOOD_ITEMS: [{
+      id: 'big-ts-barbeque',
+      name: "Big T's Barbecue",
+      emoji: '🍖',
+      tags: ['BBQ', 'Brisket'],
+      vendorManaged: true,
+    }],
+  });
+  vm.runInContext(extractFunction('renderFoodSearch', 'function buildVendorPage(v)'), context);
+  vm.runInContext('renderFoodSearch()', context);
+
+  assert.match(list.innerHTML, /<button class="event-card" type="button" data-go="food\/search\/big-ts-barbeque">/);
+});
+
+test('the stall profile and menu render saved photos, description, and menu items', () => {
+  const elements = {
+    'vendor-body': { innerHTML: '' },
+    'menu-body': { innerHTML: '' },
+  };
+  const savedStall = {
+    photos: ['T', '🍔', null, null],
+    description: 'Slow-smoked brisket.',
+    menu: [{ photo: '🥩', name: 'Brisket sandwich', price: '$16.00', tags: ['BBQ'] }],
+  };
+  const context = vm.createContext({
+    document: { getElementById: id => elements[id] },
+    loadStall: () => savedStall,
+    empEscape: text => String(text),
+    stallMenuHtml: menu => menu.map(item => `<li>${item.photo} ${item.name} ${item.price}</li>`).join(''),
+    vendor: {
+      id: 'big-ts-barbeque',
+      name: "Big T's Barbecue",
+      vendorManaged: true,
+    },
+  });
+  vm.runInContext(extractFunction('buildVendorPage', 'function buildMenuPage(v)'), context);
+  vm.runInContext('buildVendorPage(vendor)', context);
+
+  assert.match(elements['vendor-body'].innerHTML, /aria-label="Big T's logo">T<\/span>/);
+  assert.match(elements['vendor-body'].innerHTML, /Slow-smoked brisket\./);
+  assert.match(elements['vendor-body'].innerHTML, /Brisket sandwich \$16\.00/);
+  assert.match(elements['vendor-body'].innerHTML, /data-go="food\/search\/big-ts-barbeque\/menu"/);
+  assert.match(elements['vendor-body'].innerHTML, /data-go="map\/big-ts-barbeque\/vendor"/);
+
+  vm.runInContext(extractFunction('buildMenuPage', '/* ===== Navigation'), context);
+  vm.runInContext('buildMenuPage(vendor)', context);
+  assert.match(elements['menu-body'].innerHTML, /Brisket sandwich \$16\.00/);
+  assert.match(elements['menu-body'].innerHTML, /data-go="map\/big-ts-barbeque\/menu"/);
+});
+
+test('the map uses the saved vendor description and the vendor page empty-state wording', () => {
+  const context = vm.createContext({
+    loadStall: () => ({ description: 'Our updated barbecue description.' }),
+  });
+  vm.runInContext(extractFunction('getMapPlaceDescription', 'function renderPinModal('), context);
+  context.vendorPlace = { details: { vendorId: 'big-ts-barbeque' }, description: 'Static map description.' };
+  context.otherPlace = { details: {}, description: 'Static venue description.' };
+
+  assert.equal(vm.runInContext('getMapPlaceDescription(vendorPlace)', context), 'Our updated barbecue description.');
+  assert.equal(vm.runInContext('getMapPlaceDescription(otherPlace)', context), 'Static venue description.');
+
+  const emptyContext = vm.createContext({
+    loadStall: () => ({ description: '   ' }),
+  });
+  vm.runInContext(extractFunction('getMapPlaceDescription', 'function renderPinModal('), emptyContext);
+  emptyContext.vendorPlace = context.vendorPlace;
+  assert.equal(vm.runInContext('getMapPlaceDescription(vendorPlace)', emptyContext), 'No description added yet.');
+});

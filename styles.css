@@ -1697,6 +1697,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: #fff;
   border: 2px solid var(--line);
 }
+.vendor-photo--logo { color: var(--red-dark); font-weight: 800; }
+.vendor-photos.is-empty { min-height: 90px; align-items: center; }
+.vendor-photo-empty { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
+.vendor-description { margin: 0; font-size: 14px; line-height: 1.45; }
 
 .vendor-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .grey-btn {
