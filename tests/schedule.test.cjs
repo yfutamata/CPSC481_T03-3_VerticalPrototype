@@ -4,6 +4,16 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
+const appSource = readFileSync(join(__dirname, '..', 'app.js'), 'utf8');
+
+function extractAppFunction(name, endMarker) {
+  const start = appSource.indexOf(`function ${name}(`);
+  const end = appSource.indexOf(endMarker, start);
+  assert.notEqual(start, -1, `${name} should exist`);
+  assert.notEqual(end, -1, `end marker for ${name} should exist`);
+  return appSource.slice(start, end);
+}
+
 function fixture(saved = null) {
   const context = vm.createContext({
     localStorage: { getItem: () => saved, setItem() {} },
@@ -33,6 +43,58 @@ test("Big T's Barbecue is represented as a food venue on the map", () => {
   assert.equal(run('["Food & Drinks", "Venue"].every(type => MAP_DATA.places.find(p => p.id === "big-ts-barbeque").placeTypes.includes(type))'), true);
   assert.equal(run('MAP_DATA.places.find(p => p.id === "big-ts-barbeque").categories.includes("Food & Drinks")'), true);
   assert.equal(run('MAP_DATA.places.find(p => p.id === "big-ts-barbeque").details.vendorId'), "big-ts-barbeque");
+});
+
+test('live event cards link to their venue and request its event popup', () => {
+  const list = { innerHTML: '' };
+  const context = vm.createContext({
+    MAP_DATA: {
+      places: [{
+        id: 'rodeo-ground',
+        title: 'Rodeo Grounds',
+        events: [{
+          id: 'stampede-rodeo',
+          title: 'Stampede Rodeo',
+          time: '1:00 PM',
+          category: 'Rodeo',
+        }],
+      }],
+    },
+    document: { getElementById: () => list },
+  });
+  vm.runInContext(extractAppFunction('buildLiveEvents', 'function buildEvents()'), context);
+  vm.runInContext('buildLiveEvents()', context);
+
+  assert.match(list.innerHTML, /href="#\/map\/place\/rodeo-ground\?event=stampede-rodeo&amp;popup=event"/);
+  assert.match(list.innerHTML, /Stampede Rodeo/);
+  assert.match(list.innerHTML, /Rodeo Grounds/);
+});
+
+test('map event routes open the venue popup only when requested', () => {
+  const place = { id: 'rodeo-ground', x: 0.6, y: 0.4 };
+  const calls = [];
+  const context = vm.createContext({
+    mapState: { minScale: 1 },
+    MAP_DATA: { userStart: { x: 0.2, y: 0.8 } },
+    updateScaleBounds() {},
+    placeById: () => place,
+    renderMapMarkers() {},
+    renderMapRoute() {},
+    ensurePlaceVisible: target => calls.push(['ensurePlaceVisible', target.id]),
+    focusOnPin: (...args) => calls.push(['focusOnPin', ...args.slice(1)]),
+    centerMapOn: (...args) => calls.push(['centerMapOn', ...args]),
+  });
+  vm.runInContext(extractAppFunction('onMapPageShown', '/* ===== Food search ===== */'), context);
+
+  vm.runInContext('onMapPageShown(null, null, "rodeo-ground", true)', context);
+  assert.deepEqual(calls, [
+    ['ensurePlaceVisible', 'rodeo-ground'],
+    ['focusOnPin', true, true],
+  ]);
+
+  calls.length = 0;
+  vm.runInContext('onMapPageShown(null, null, "rodeo-ground")', context);
+  assert.equal(calls[0][0], 'centerMapOn');
 });
 
 test("Big T's Barbecue is listed under a food category with searchable menu terms", () => {

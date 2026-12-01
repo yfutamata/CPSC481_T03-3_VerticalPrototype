@@ -1132,8 +1132,8 @@ function buildLiveEvents() {
     return null;
   }).filter(Boolean);
 
-  document.getElementById("live-events").innerHTML = liveEvents.map(({ title, time, category, place }) => `
-    <a class="live-event-card" href="#/map" aria-label="${title}, ${place.title}, ${time}">
+  document.getElementById("live-events").innerHTML = liveEvents.map(({ id, title, time, category, place }) => `
+    <a class="live-event-card" href="#/map/place/${encodeURIComponent(place.id)}?event=${encodeURIComponent(id)}&amp;popup=event" aria-label="${title}, ${place.title}, ${time}">
       ${place.image ? `<img class="live-event-image" src="${place.image}" alt="" loading="lazy">` : `<span class="live-event-image live-event-image--fallback" aria-hidden="true">🎪</span>`}
       <span class="live-event-content">
         <span class="live-event-status"><span class="live-dot" aria-hidden="true"></span>On the map</span>
@@ -2214,7 +2214,7 @@ function buildMap() {
   renderMapRoute();
 }
 
-function onMapPageShown(mapVendor, sub, mapEventRoute) {
+function onMapPageShown(mapVendor, sub, mapEventRoute, mapEventPopup = false) {
   updateScaleBounds();
   if (mapVendor) {
     const place = placeById(mapVendor.mapPlaceId || "tunreef-foods");
@@ -2236,7 +2236,12 @@ function onMapPageShown(mapVendor, sub, mapEventRoute) {
       mapState.iconsVisible = true;
       renderMapMarkers();
       renderMapRoute();
-      centerMapOn((MAP_DATA.userStart.x + place.x) / 2, (MAP_DATA.userStart.y + place.y) / 2, mapState.minScale * 1.55, false);
+      if (mapEventPopup) {
+        ensurePlaceVisible(place);
+        focusOnPin(place, true, true);
+      } else {
+        centerMapOn((MAP_DATA.userStart.x + place.x) / 2, (MAP_DATA.userStart.y + place.y) / 2, mapState.minScale * 1.55, false);
+      }
       return;
     }
   }
@@ -2436,6 +2441,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   const vendor = (foodSearch && sub) ? (FOOD_ITEMS.find(i => i.id === sub && isFoodVendor(i)) || null) : null;
   const mapVendor = (id === "map" && (sub === "vendor" || sub === "menu")) ? (FOOD_ITEMS.find(i => i.id === arg && isFoodVendor(i)) || null) : null;
   const mapEventRoute = (id === "map" && arg === "place" && sub) ? sub : null;
+  const mapEventPopup = id === "map" && new URLSearchParams(location.hash.split("?")[1] || "").get("popup") === "event";
   const stallEdit = id === "vendor" && arg === "edit";
   const view   = detail ? "event-detail" : adding ? "add-event" : vendor ? (item === "menu" ? "food-menu" : "food-vendor") : foodSearch ? "food-search" : id;   /* which <section> is shown */
 
@@ -2519,7 +2525,7 @@ function showPage(id, arg = null, sub = null, item = null) {
 
   if (view === "map") {
     closeMapOverlays();
-    requestAnimationFrame(() => onMapPageShown(mapVendor, sub, mapEventRoute));
+    requestAnimationFrame(() => onMapPageShown(mapVendor, sub, mapEventRoute, mapEventPopup));
   }
 }
 
