@@ -1,5 +1,22 @@
 # CPSC481_T03-3_VerticalPrototype
 
+## Names
+- Charls Coronel, charls.coronel@ucalgary.ca  
+- Linus Yang, linus.yang@ucalgary.ca 
+- Keerthana Krishnan, keerthana.krishnan@ucalgary.ca 
+- Yuinikoru Futamata, yuinikoru.futamata@ucalgary.ca 
+- Alvish Prasla, alvish.prasla@ucalgary.ca
+
+## Functions
+For the purposes of this prototype, all pages are able to be viewed upon. However there are certain functions on these pages or items which are not implmented. These include:
+- The foods page only has "Tunreef Foods" as a valid option to click
+- See more photos on the foods page is not clickable.
+- Any item that's added through the vendor pages can be seen and interacted with by a regular user.
+- The settings page submenus are not interactable outside of "Employee Logout" which is seen when logged in as a staff or vendor.
+- Certain employee actions such as searching or upcoming events are not interactable
+- Some filters are missing examples across the website
+
+
 ## Run
 
 Serve this directory with `python3 -m http.server 8000`, then open http://localhost:8000.
@@ -14,11 +31,8 @@ Serve this directory with `python3 -m http.server 8000`, then open http://localh
 - Search events or select **Kid-friendly only** in either catalogue. The Great FUNtier is open 9am–5pm and offers one-hour scheduling choices.
 - Example itineraries replace the original decorative boxes. New visitors start with Magic Show, Motorcycle Performance, and Concert on July 15. Delete these to repeat John's walkthrough from scratch, add Dog Bowl to test the conflict, or add Dino Stomp Showdown at noon and The Great FUNtier at 2pm for Marsha's walkthrough.
 
-Schedules persist in this browser's local storage, including an intentionally empty itinerary. Existing saved selections are preserved rather than overwritten with samples. Times and recurring showings are prototype data, not a live Stampede programme. Day labels follow the supplied prototype; no calendar year is assumed.
+Schedules persist in this browser's local storage, including an intentionally empty itinerary. Existing saved selections are preserved rather than overwritten with samples. Times and recurring showings are prototype data, not a live Stampede programme. Day labels follow the supplied prototype and no calendar year is assumed.
 
-## Regression tests
-
-Run `node --test tests/schedule.test.cjs tests/vendor-stall.test.cjs` (no dependencies required).
 
 ## Employee management prototype
 
