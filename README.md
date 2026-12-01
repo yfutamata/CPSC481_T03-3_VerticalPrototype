@@ -8,7 +8,7 @@
 - Alvish Prasla, alvish.prasla@ucalgary.ca
 
 ## Functions
-For the purposes of this prototype, all pages are able to be viewed upon. However there are certain functions on these pages or items which are not implmented. These include:
+For the purposes of this prototype, all pages are able to be viewed. However there are certain functions on these pages or items which are not implmented. These include:
 - The foods page only has "Tunreef Foods" as a valid option to click
 - See more photos on the foods page is not clickable.
 - Any item that's added through the vendor pages can be seen and interacted with by a regular user.
