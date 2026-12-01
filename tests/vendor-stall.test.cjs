@@ -93,6 +93,32 @@ test('editing a menu item preloads all its fields and changes the form labels', 
   assert.equal(vm.runInContext('JSON.stringify(itemDraft)', context), '{"photo":"🌮","name":"Taco","price":"12.50","tags":["Vegetarian"]}');
 });
 
+test('stall photo editor labels the logo and featured food highlight slots', () => {
+  const elements = {
+    'stall-edit-notice': { textContent: '', hidden: true },
+    'stall-edit-photos': { innerHTML: '' },
+    'stall-description': { value: '' },
+    'stall-edit-menu': { innerHTML: '' },
+  };
+  const context = vm.createContext({
+    document: { getElementById: id => elements[id] },
+    stallDraft: { photos: [null, null, null, null], description: '', menu: [] },
+    STALL_SLOT_NAMES: ['Logo', 'Food highlight 1', 'Food highlight 2', 'Food highlight 3'],
+    STALL_CAMERA: '<svg></svg>',
+    stallMenuHtml: () => '',
+    stallEditNotice: '',
+  });
+  vm.runInContext(extractFunction('renderStallEdit', '/* ----- Add Item page ----- */'), context);
+  vm.runInContext('renderStallEdit()', context);
+
+  assert.match(elements['stall-edit-photos'].innerHTML, /class="stall-photo-caption">Logo<\/span>/);
+  const photoMarkup = elements['stall-edit-photos'].innerHTML;
+  assert.match(photoMarkup, /class="stall-photo-section-label">Featured Food Highlights<\/h3>/);
+  assert.ok(photoMarkup.indexOf('class="stall-photo-row"') < photoMarkup.indexOf('Featured Food Highlights'));
+  assert.match(photoMarkup, /aria-label="Food highlight 1: choose a photo"/);
+  assert.equal((photoMarkup.match(/data-stall-photo=/g) || []).length, 4);
+});
+
 test('editing saves the item in place and announces that the stall still needs saving', () => {
   const { context } = itemFormHarness({
     menu: [{ photo: null, name: 'Old name', price: '$10.00', tags: [] }],
@@ -132,6 +158,7 @@ test('the food search links to the managed stall profile', () => {
     renderFoodFilters() {},
     matchesFood: () => true,
     isFoodVendor: item => Boolean(item.photos || item.vendorManaged),
+    foodItemThumbnail: item => item.emoji,
     FOOD_ITEMS: [{
       id: 'big-ts-barbeque',
       name: "Big T's Barbecue",
@@ -170,7 +197,8 @@ test('the stall profile and menu render saved photos, description, and menu item
   vm.runInContext(extractFunction('buildVendorPage', 'function buildMenuPage(v)'), context);
   vm.runInContext('buildVendorPage(vendor)', context);
 
-  assert.match(elements['vendor-body'].innerHTML, /aria-label="Big T's logo">T<\/span>/);
+  assert.match(elements['vendor-body'].innerHTML, /class="vendor-photo" role="img" aria-label="Stall photo 1">🍔<\/span>/);
+  assert.doesNotMatch(elements['vendor-body'].innerHTML, /class="vendor-photo[^"]*"[^>]*>T<\/span>/);
   assert.match(elements['vendor-body'].innerHTML, /Slow-smoked brisket\./);
   assert.match(elements['vendor-body'].innerHTML, /Brisket sandwich \$16\.00/);
   assert.match(elements['vendor-body'].innerHTML, /data-go="food\/search\/big-ts-barbeque\/menu"/);
@@ -199,4 +227,44 @@ test('the map uses the saved vendor description and the vendor page empty-state 
   vm.runInContext(extractFunction('getMapPlaceDescription', 'function renderPinModal('), emptyContext);
   emptyContext.vendorPlace = context.vendorPlace;
   assert.equal(vm.runInContext('getMapPlaceDescription(vendorPlace)', emptyContext), 'No description added yet.');
+});
+
+test('the first saved stall photo is used as the Food thumbnail and map popup logo', () => {
+  const modal = { innerHTML: '', hidden: true };
+  const context = vm.createContext({
+    FOOD_ITEMS: [{ id: 'big-ts-barbeque', vendorManaged: true }],
+    loadStall: () => ({ photos: ['T'] }),
+    document: { getElementById: () => modal },
+    empEscape: text => String(text),
+    PIN_ICONS: { food: 'FOOD_ICON' },
+    mapState: { savedMapEvents: [], detailsExpanded: false },
+    schedule: [],
+    findNearestAmenity: () => null,
+    updateMapOverlay() {},
+    getMapPlaceDescription: place => place.description,
+    vendor: {
+      title: "Big T's Barbecue",
+      pinKind: 'food',
+      placeTypes: ['Food & Drinks', 'Venue'],
+      categories: ['Food & Drinks'],
+      description: 'Saved description.',
+      image: '',
+      hours: [],
+      events: [],
+      details: {
+        vendorId: 'big-ts-barbeque',
+        highlights: 'Midway • Stall M12',
+        entryGate: 'Victoria Park Entry',
+        accessibility: 'Accessible ground-level park access.',
+      },
+    },
+  });
+  vm.runInContext(extractFunction('getManagedVendorLogo', 'function foodItemThumbnail'), context);
+  vm.runInContext(extractFunction('foodItemThumbnail', 'function buildFood()'), context);
+  vm.runInContext(extractFunction('renderPinModal', 'function focusOnPin('), context);
+
+  assert.equal(vm.runInContext('foodItemThumbnail({ id: "big-ts-barbeque", vendorManaged: true, emoji: "🍖" })', context), 'T');
+  vm.runInContext('renderPinModal(vendor)', context);
+  assert.match(modal.innerHTML, /map-modal__vendor-logo" role="img" aria-label="Big T's Barbecue logo">T<\/span>/);
+  assert.doesNotMatch(modal.innerHTML, /FOOD_ICON/);
 });

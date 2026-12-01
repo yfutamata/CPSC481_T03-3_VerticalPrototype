@@ -1042,6 +1042,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: rgba(255, 255, 255, .22);
 }
 .map-modal__hero-fallback svg { width: 64px; height: 64px; }
+.map-modal__vendor-logo {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  color: var(--red-dark);
+  background: #fff;
+  border: 3px solid rgba(255, 255, 255, .75);
+  border-radius: 50%;
+  font-size: 42px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+}
 .map-modal__hero-scrim {
   position: relative;
   z-index: 2;
@@ -1697,7 +1710,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: #fff;
   border: 2px solid var(--line);
 }
-.vendor-photo--logo { color: var(--red-dark); font-weight: 800; }
 .vendor-photos.is-empty { min-height: 90px; align-items: center; }
 .vendor-photo-empty { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
 .vendor-description { margin: 0; font-size: 14px; line-height: 1.45; }
@@ -2075,6 +2087,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Photos: one big, three small */
 .stall-photos { display: grid; gap: 14px; margin-bottom: 18px; }
+.stall-photo-slot { display: grid; justify-items: center; gap: 5px; }
+.stall-photo-caption, .stall-photo-section-label { font-size: 14px; font-weight: 600; }
+.stall-photo-caption { line-height: 1.2; }
+.stall-photo-highlights { display: grid; gap: 8px; }
+.stall-photo-section-label { margin: 0; text-align: center; }
 .stall-photo-row { display: flex; justify-content: center; gap: 14px; }
 .stall-photo {
   display: grid;

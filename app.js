@@ -705,7 +705,7 @@ function initEditVendorForm() {
 /* ===== Vendor: stall home page, edit page and Add Item page ===== */
 const STALL_KEY = "stampede-stall";
 const STALL_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>';
-const STALL_SLOT_NAMES = ["Main photo", "Photo 1", "Photo 2", "Photo 3"];
+const STALL_SLOT_NAMES = ["Logo", "Food highlight 1", "Food highlight 2", "Food highlight 3"];
 
 /* photos[0] is the big photo, photos[1-3] are the small ones. Each is an emoji or null.
    menu is a list of { photo, name, price, tags } */
@@ -800,8 +800,14 @@ function renderStallEdit() {
       </button>`;
   };
   document.getElementById("stall-edit-photos").innerHTML = `
-    ${box(0, "main")}
-    <div class="stall-photo-row">${box(1, "small")}${box(2, "small")}${box(3, "small")}</div>`;
+    <div class="stall-photo-slot">
+      ${box(0, "main")}
+      <span class="stall-photo-caption">Logo</span>
+    </div>
+    <div class="stall-photo-highlights">
+      <div class="stall-photo-row">${box(1, "small")}${box(2, "small")}${box(3, "small")}</div>
+      <h3 class="stall-photo-section-label">Featured Food Highlights</h3>
+    </div>`;
   document.getElementById("stall-description").value = stallDraft.description;
   document.getElementById("stall-edit-menu").innerHTML = stallMenuHtml(stallDraft.menu, true);
 }
@@ -1053,6 +1059,16 @@ function isFoodVendor(item) {
   return Boolean(item.photos || item.vendorManaged);
 }
 
+function getManagedVendorLogo(vendorId) {
+  return FOOD_ITEMS.some(item => item.id === vendorId && item.vendorManaged)
+    ? loadStall().photos[0]
+    : null;
+}
+
+function foodItemThumbnail(item) {
+  return item.vendorManaged ? getManagedVendorLogo(item.id) || item.emoji : item.emoji;
+}
+
 function buildFood() {
   document.getElementById("category-grid").innerHTML = FOOD_CATEGORIES.map(c => `
     <button class="category-card" type="button" data-go="food/category/${c.id}">
@@ -1077,7 +1093,7 @@ function renderFoodPage(category) {
         return `
         <li>
           <${tag} class="event-card" ${action}>
-            <span class="event-thumb" aria-hidden="true">${item.emoji}</span>
+            <span class="event-thumb" aria-hidden="true">${foodItemThumbnail(item)}</span>
             <span class="event-text"><strong>${item.name}</strong><span>${item.tags.join(" • ")}</span></span>
           </${tag}>
         </li>`;
@@ -1729,6 +1745,10 @@ function renderPinModal(place, highlightEvents = false) {
 
   const tags = [...new Set([...place.placeTypes, ...place.categories])].slice(0, 4);
   const iconSvg = PIN_ICONS[place.pinKind] || PIN_ICONS.venue;
+  const vendorLogo = place.details ? getManagedVendorLogo(place.details.vendorId) : null;
+  const heroFallback = vendorLogo
+    ? `<div class="map-modal__hero-fallback"><span class="map-modal__vendor-logo" role="img" aria-label="${empEscape(place.title)} logo">${empEscape(vendorLogo)}</span></div>`
+    : `<div class="map-modal__hero-fallback" aria-hidden="true">${iconSvg}</div>`;
   const imgTag = place.image
     ? `<img src="${place.image}" alt="${place.title.replace(/"/g, "&quot;")}" onerror="this.remove()">`
     : "";
@@ -1782,7 +1802,7 @@ function renderPinModal(place, highlightEvents = false) {
 
   modal.innerHTML = `
     <div class="map-modal__image">
-      <div class="map-modal__hero-fallback" aria-hidden="true">${iconSvg}</div>
+      ${heroFallback}
       ${imgTag}
       <button class="close-btn" type="button" id="map-modal-close" aria-label="Close popup">✕</button>
       <div class="map-modal__hero-scrim">
@@ -2135,7 +2155,7 @@ function renderFoodSearch() {
         return `
         <li>
           <${tag} class="event-card" ${action}>
-            <span class="event-thumb" aria-hidden="true">${i.emoji}</span>
+            <span class="event-thumb" aria-hidden="true">${foodItemThumbnail(i)}</span>
             <span class="event-text"><strong>${i.name}</strong><span>${i.tags.join(" • ")}</span></span>
           </${tag}>
         </li>`;
@@ -2146,8 +2166,8 @@ function renderFoodSearch() {
 function buildVendorPage(v) {
   if (v.vendorManaged) {
     const savedStall = loadStall();
-    const photos = savedStall.photos.map((photo, index) => photo
-      ? `<span class="vendor-photo${photo === "T" ? " vendor-photo--logo" : ""}" role="img" aria-label="${photo === "T" ? "Big T's logo" : `Stall photo ${index + 1}`}">${empEscape(photo)}</span>`
+    const photos = savedStall.photos.slice(1).map((photo, index) => photo
+      ? `<span class="vendor-photo" role="img" aria-label="Stall photo ${index + 1}">${empEscape(photo)}</span>`
       : "").filter(Boolean).join("");
     const description = savedStall.description.trim()
       ? empEscape(savedStall.description)

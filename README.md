@@ -57,10 +57,12 @@ Run `node --test tests/schedule.test.cjs tests/vendor-stall.test.cjs` (no depend
 - There are two navigation buttons for vendors: **Home** and **Edit stall.**
   - **To edit a vendor's stall:**
     - Click on the **Edit stall** tab.
+    - The large photo slot is the **Logo**; the three smaller slots are **Featured Food Highlights**.
     - Click **Edit** beside a menu item to change its photo, name, price, or tags. The item appears prefilled; click **Save Changes** and then **Save** on the stall page to keep the update.
     - Click **Add Item** to add another menu item, then click **Save** on the stall page to keep the change.
     - When clicking on save, the vendor is taken back to the vendor home, with the changes now visible.
-    - Saved stall photos, description, and menu items appear when visitors select **Big T's Barbecue** from **Food → Barbecue**.
+    - Saved additional stall photos, description, and menu items appear when visitors select **Big T's Barbecue** from **Food → Barbecue**.
+    - The first saved photo is used as the Food listing logo and appears in the map popup.
     - The Big T's Barbecue map pin uses the saved vendor description.
 - **To logout:**
   - Click the **Home** tab.
