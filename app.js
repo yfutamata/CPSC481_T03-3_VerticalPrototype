@@ -6,7 +6,7 @@ const ICONS = {
 /* ===== Top bar content per page ===== */
 const TOPBAR = {
   home: () => `
-  <button class="employee-login" type="button" data-go="login">employee<br>login</button>
+  <button class="employee-login" type="button" data-go="login">Employee<br>Login</button>
   <button class="icon-btn" type="button" data-go="settings" aria-label="Settings">
     <img src="images/Settings.svg" alt="" width="30" height="30">
   </button>`,
@@ -745,8 +745,10 @@ let stall = loadStall();     /* the saved stall, shown on the vendor's home page
 let stallDraft = null;       /* the copy being changed on the edit pages until Save is pressed */
 let stallEditing = false;    /* true while the vendor is on the Edit stall or Add Item pages */
 let stallNotice = "";        /* "Your stall was saved." message on the home page */
+let stallEditNotice = "";
 let photoSlot = null;        /* 0-3 = a stall photo box, "item" = the Add Item photo */
 let itemDraft = null;        /* the food item being typed on the Add Item page */
+let itemEditingIndex = null;
 
 function stallPhotoHtml(emoji, size) {
   return `<span class="stall-photo stall-photo--${size}${emoji ? " is-filled" : ""}" aria-hidden="true">${emoji || ""}</span>`;
@@ -761,7 +763,9 @@ function stallMenuHtml(menu, removable) {
         <strong>${empEscape(m.name)}</strong>
         <span class="stall-menu-meta">${empEscape(m.price)}${m.tags.length ? " • " + m.tags.map(empEscape).join(" • ") : ""}</span>
       </span>
-      ${removable ? `<button class="stall-menu-remove" type="button" data-stall-remove-item="${i}" aria-label="Remove ${empEscape(m.name)}">Remove</button>` : ""}
+      ${removable ? `
+        <button class="stall-menu-edit" type="button" data-go="vendor/edit/item/${i}" data-stall-edit-item="${i}" aria-label="Edit ${empEscape(m.name)}">Edit</button>
+        <button class="stall-menu-remove" type="button" data-stall-remove-item="${i}" aria-label="Remove ${empEscape(m.name)}">Remove</button>` : ""}
     </li>`).join("");
 }
 
@@ -783,6 +787,10 @@ function renderStallHome() {
 }
 
 function renderStallEdit() {
+  const notice = document.getElementById("stall-edit-notice");
+  notice.textContent = stallEditNotice;
+  notice.hidden = !stallEditNotice;
+
   const box = (i, size) => {
     const emoji = stallDraft.photos[i];
     return `
@@ -822,9 +830,17 @@ function setTagMenu(open) {
   document.getElementById("item-add-tag").setAttribute("aria-expanded", String(open));
 }
 
-function resetItemForm() {
-  itemDraft = { photo: null, name: "", price: "", tags: [] };
+function resetItemForm(editIndex = null) {
+  const item = Number.isInteger(editIndex) ? stallDraft.menu[editIndex] : null;
+  itemEditingIndex = item ? editIndex : null;
+  itemDraft = item
+    ? { photo: item.photo, name: item.name, price: item.price.replace(/^\$/, ""), tags: [...item.tags] }
+    : { photo: null, name: "", price: "", tags: [] };
   document.getElementById("item-form").reset();
+  document.getElementById("item-name").value = itemDraft.name;
+  document.getElementById("item-price").value = itemDraft.price;
+  document.getElementById("item-title").textContent = item ? "Editing Food" : "Adding New Food";
+  document.getElementById("item-confirm").textContent = item ? "Save Changes" : "Confirm";
   document.querySelectorAll("#item-form .is-invalid").forEach(x => { x.classList.remove("is-invalid"); x.removeAttribute("aria-invalid"); });
   document.querySelectorAll("#item-form .ne-error").forEach(p => { p.hidden = true; p.textContent = ""; });
   setTagMenu(false);
@@ -833,7 +849,7 @@ function resetItemForm() {
 }
 
 /* Shows the vendor home (#/vendor), edit page (#/vendor/edit) or Add Item page (#/vendor/edit/item) */
-function showStallTab(arg, sub) {
+function showStallTab(arg, sub, itemIndex) {
   closePhotoModal(false);
   const tab = arg === "edit" ? (sub === "item" ? "item" : "edit") : "home";
   const navTab = tab === "item" ? "edit" : tab;   /* Edit stall stays highlighted on the Add Item page */
@@ -848,6 +864,7 @@ function showStallTab(arg, sub) {
   if (tab === "home") {
     stallEditing = false;
     stallDraft = null;            /* unsaved changes are dropped when you leave the edit pages */
+    stallEditNotice = "";
     renderStallHome();
     return;
   }
@@ -858,7 +875,11 @@ function showStallTab(arg, sub) {
     stallEditing = true;
   }
   if (tab === "edit") renderStallEdit();
-  else resetItemForm();
+  else {
+    stallEditNotice = "";
+    const index = itemIndex !== null && /^\d+$/.test(itemIndex) ? Number(itemIndex) : null;
+    resetItemForm(index);
+  }
 }
 
 function openPhotoModal(slot) {
@@ -901,7 +922,7 @@ function applyPhotoChoice(emoji) {
   photoButtonFor(slot)?.focus();
 }
 
-/* Checks the Add Item form and adds the item to the draft menu */
+/* Checks the Add Item form and adds or updates an item in the draft menu */
 function submitItemForm() {
   let firstBad = null;
   const fail = (input, message) => {
@@ -918,7 +939,7 @@ function submitItemForm() {
 
   const name = nameEl.value.trim().replace(/\s+/g, " ");
   if (!name) fail(nameEl, "Enter a name for the food item.");
-  else if (stallDraft.menu.some(m => m.name.toLowerCase() === name.toLowerCase())) fail(nameEl, `"${name}" is already on your menu. Use a different name.`);
+  else if (stallDraft.menu.some((m, index) => index !== itemEditingIndex && m.name.toLowerCase() === name.toLowerCase())) fail(nameEl, `"${name}" is already on your menu. Use a different name.`);
 
   /* Accepts 12, $12, 12.5 or 12.50 */
   const priceText = priceEl.value.trim();
@@ -930,7 +951,15 @@ function submitItemForm() {
 
   if (firstBad) { firstBad.focus(); return; }
 
-  stallDraft.menu.push({ photo: itemDraft.photo, name, price: `$${price.toFixed(2)}`, tags: [...itemDraft.tags] });
+  const updatedItem = { photo: itemDraft.photo, name, price: `$${price.toFixed(2)}`, tags: [...itemDraft.tags] };
+  if (itemEditingIndex === null) {
+    stallDraft.menu.push(updatedItem);
+    stallEditNotice = `"${name}" was added. Save your stall to keep the change.`;
+  } else {
+    stallDraft.menu[itemEditingIndex] = updatedItem;
+    stallEditNotice = `"${name}" was updated. Save your stall to keep the change.`;
+  }
+  itemEditingIndex = null;
   location.hash = "#/vendor/edit";
 }
 
@@ -938,6 +967,9 @@ function initStall() {
   document.getElementById("page-vendor").addEventListener("click", e => {
     const photoBtn = e.target.closest("[data-stall-photo]");
     if (photoBtn) { openPhotoModal(Number(photoBtn.dataset.stallPhoto)); return; }
+
+    const editItem = e.target.closest("[data-stall-edit-item]");
+    if (editItem) { location.hash = `#/vendor/edit/item/${editItem.dataset.stallEditItem}`; return; }
 
     const removeItem = e.target.closest("[data-stall-remove-item]");
     if (removeItem) {
@@ -2252,7 +2284,7 @@ function showPage(id, arg = null, sub = null, item = null) {
   if (view === "food-vendor") buildVendorPage(vendor);
   if (view === "food-menu") buildMenuPage(vendor);
   if (id === "employee") showEmployeeTab(arg, sub, item);
-  if (id === "vendor") showStallTab(arg, sub);
+  if (id === "vendor") showStallTab(arg, sub, item);
   document.querySelector('[data-setting="logout"]').hidden = !employee;   /* only show Logout when logged in */
 
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("is-active", p.dataset.page === view));

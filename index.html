@@ -413,6 +413,7 @@
         <div class="stall-panel" data-stall-tab="edit">
           <div class="stall-body">
             <h2 class="stall-name">Big T’s Barbecue</h2>
+            <p class="emp-notice" id="stall-edit-notice" role="status" hidden></p>
             <div class="stall-photos" id="stall-edit-photos"></div>
             <label class="stall-label" for="stall-description">Description:</label>
             <textarea class="ne-textarea" id="stall-description" rows="3" maxlength="300"></textarea>
@@ -428,7 +429,7 @@
         <!-- ADD ITEM tab (opened by "Add Item" on the Edit stall page) -->
         <div class="stall-panel" data-stall-tab="item">
           <div class="stall-body">
-            <h2 class="item-title">Adding New Food</h2>
+            <h2 class="item-title" id="item-title">Adding New Food</h2>
             <form class="item-form" id="item-form" novalidate>
               <div class="item-top">
                 <button class="item-photo" type="button" id="item-photo" data-item-photo aria-label="Food photo: choose a photo"></button>
@@ -449,7 +450,7 @@
               <ul class="item-tag-options" id="item-tag-options" hidden></ul>
 
               <div class="ne-actions">
-                <button class="ne-confirm" type="submit">Confirm</button>
+                <button class="ne-confirm" id="item-confirm" type="submit">Confirm</button>
                 <button class="ne-cancel" type="button" id="item-cancel">Cancel</button>
               </div>
             </form>

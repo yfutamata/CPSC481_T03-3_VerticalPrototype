@@ -2148,7 +2148,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stall-menu-text { flex: 1 1 auto; min-width: 0; display: grid; font-size: 14px; }
 .stall-menu-text strong { overflow-wrap: anywhere; }
 .stall-menu-meta { font-size: 12px; color: #555; }
-.stall-menu-remove { flex: 0 0 auto; padding: 4px 6px; background: none; border: 0; color: var(--red-dark); font-size: 12px; font-weight: 600; text-decoration: underline; }
+.stall-menu-edit, .stall-menu-remove { flex: 0 0 auto; padding: 4px 6px; background: none; border: 0; font-size: 12px; font-weight: 600; text-decoration: underline; }
+.stall-menu-edit { color: #1a5fd0; }
+.stall-menu-remove { color: var(--red-dark); }
 .stall-menu-empty { font-size: 15px; color: var(--muted); }
 
 /* ===== Vendor: Add Item page ===== */

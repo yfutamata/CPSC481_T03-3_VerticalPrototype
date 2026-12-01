@@ -18,7 +18,7 @@ Schedules persist in this browser's local storage, including an intentionally em
 
 ## Regression tests
 
-Run `node --test tests/schedule.test.cjs` (no dependencies required).
+Run `node --test tests/schedule.test.cjs tests/vendor-stall.test.cjs` (no dependencies required).
 
 ## Employee management prototype
 
@@ -57,7 +57,8 @@ Run `node --test tests/schedule.test.cjs` (no dependencies required).
 - There are two navigation buttons for vendors: **Home** and **Edit stall.**
   - **To edit a vendor's stall:**
     - Click on the **Edit stall** tab.
-    - Fill out the vendor information and click save.
+    - Click **Edit** beside a menu item to change its photo, name, price, or tags. The item appears prefilled; click **Save Changes** and then **Save** on the stall page to keep the update.
+    - Click **Add Item** to add another menu item, then click **Save** on the stall page to keep the change.
     - When clicking on save, the vendor is taken back to the vendor home, with the changes now visible.
 - **To logout:**
   - Click the **Home** tab.
