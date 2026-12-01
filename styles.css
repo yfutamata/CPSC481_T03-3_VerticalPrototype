@@ -1561,6 +1561,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .slot-event + .slot-event { border-left: 1px solid var(--line); }
 .slot-event.is-compact { font-size: 11px; }
+.slot-event-symbol {
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
+  font-variant-emoji: text;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  /* Some symbols have no text glyph on a device; keep those monochrome too. */
+  filter: grayscale(1);
+}
 .slot-event-title {
   display: block;
   min-width: 0;
