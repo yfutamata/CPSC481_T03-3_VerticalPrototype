@@ -2146,11 +2146,11 @@ const MAP_DATA = {
       "events": [
         {
           "id": "magic-show",
-          "title": "Stage of Wonders: Circus & Magic Spectacular",
-          "time": "10:00 AM \u2013 11:00 AM & 3:00 PM",
-          "category": "Shows \u2022 Attractions",
-          "fee": "Free with Park Admission",
-          "description": "Dazzling illusionists, aerialists, and acrobatics inside BMO Centre.",
+          "title": "Magic Show",
+          "time": "July 15, 10:00 AM \u2013 11:00 AM",
+          "category": "Show",
+          "fee": "$10",
+          "description": "Live magic show at BMO Centre - Stage of Wonders.",
           "scheduleEventId": "magic-show"
         }
       ],
@@ -3139,11 +3139,11 @@ const MAP_DATA = {
       "events": [
         {
           "id": "motorcycle-performance",
-          "title": "Freestyle Motocross (FMX) Stunt Show",
-          "time": "11:00 AM \u2013 12:00 PM, 3:00 PM, 5:30 PM, 8:00 PM",
-          "category": "Shows \u2022 Rides & Attractions",
-          "fee": "Free with Park Admission",
-          "description": "High-flying motocross riders launching backflips and stunts across from the Saddledome.",
+          "title": "Motorcycle Performance",
+          "time": "July 15, 11:00 AM \u2013 12:00 PM",
+          "category": "Performance",
+          "fee": "$5",
+          "description": "Freestyle motocross performance across from the Scotiabank Saddledome.",
           "scheduleEventId": "motorcycle-performance"
         }
       ],
@@ -3262,7 +3262,8 @@ const MAP_DATA = {
         "Food & Drinks",
         "Shows",
         "Shopping",
-        "Arts & Culture"
+        "Arts & Culture",
+        "For Kids"
       ],
       "pinKind": "venue",
       "description": "Located on Stampede Park (Music, Food & Drinks, Shows, Shopping, Arts & Culture).",
@@ -3275,29 +3276,13 @@ const MAP_DATA = {
       ],
       "events": [
         {
-          "id": "bmo-fleurs",
-          "title": "Fleurs de Villes Floral Exhibition",
-          "time": "10:00 AM \u2013 10:00 PM",
-          "category": "Arts & Culture",
-          "fee": "Free with Park Admission",
-          "description": "Fresh floral couture installations sculpted by Calgary floral artists."
-        },
-        {
-          "id": "bmo-market",
-          "title": "The Market & BMO Community Square",
-          "time": "10:00 AM \u2013 10:00 PM",
-          "category": "Shopping \u2022 For Kids",
-          "fee": "Free with Park Admission",
-          "description": "Over 150 artisan shops, family activations, and indoor air-conditioned lounging."
-        },
-        {
-          "id": "magic-show",
-          "title": "Stage of Wonders: Circus & Magic Show",
-          "time": "12:00 PM, 3:00 PM, 6:00 PM",
-          "category": "Shows \u2022 For Kids",
-          "fee": "Free with Park Admission",
-          "description": "All-Canadian theatrical circus and illusion show in Hall D.",
-          "scheduleEventId": "magic-show"
+          "id": "dino-stomp-showdown",
+          "title": "Dino Stomp Showdown",
+          "time": "July 15, 12:00 PM \u2013 1:00 PM",
+          "category": "Kids show",
+          "fee": "Free",
+          "description": "Family-friendly dinosaur stunt and stage show at BMO Centre.",
+          "scheduleEventId": "dino-stomp-showdown"
         }
       ],
       "details": {
@@ -5601,11 +5586,11 @@ const MAP_DATA = {
       "events": [
         {
           "id": "dog-bowl",
-          "title": "SuperDogs: Full Throttle!",
-          "time": "11:00 AM \u2013 12:00 PM, 1:30 PM, 3:30 PM, 5:30 PM",
-          "category": "Shows \u2022 For Kids",
-          "fee": "Free with Park Admission",
-          "description": "Elite canine athletes racing, leaping, and catching frisbees in a family-favourite show.",
+          "title": "Dog Bowl",
+          "time": "July 15, 11:00 AM \u2013 12:00 PM & 3:30 PM \u2013 4:30 PM",
+          "category": "Show",
+          "fee": "Free",
+          "description": "Elite canine athletes racing, leaping, and catching frisbees in Community Park South.",
           "scheduleEventId": "dog-bowl"
         }
       ],
@@ -6331,7 +6316,7 @@ const MAP_DATA = {
       "details": {
         "accessibility": "Accessible ground-level park access.",
         "entryGate": "Victoria Park Entry or Stampede Trail Entry",
-        "highlights": "Midway • Stall M12 • Barbecue",
+        "highlights": "Midway \u2022 Stall M12 \u2022 Barbecue",
         "vendorId": "big-ts-barbeque"
       }
     },

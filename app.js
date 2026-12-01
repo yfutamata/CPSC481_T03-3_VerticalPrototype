@@ -1171,10 +1171,157 @@ function buildEventDetail(ev) {
 /* ===== Schedule: the list of added event ids, saved in localStorage ===== */
 const SCHEDULE_KEY = "stampede-schedule";
 
+const MAP_EVENT_COLOURS = {
+  rodeo: "#f5d08a",
+  stage: "#c9f08a",
+  attraction: "#8db8ee",
+  entertainment: "#eca39a",
+  food: "#f08fd6",
+  "new-food": "#f08fd6",
+  venue: "#d6f58a",
+  shopping: "#8db8ee",
+  lottery: "#f5d08a",
+  transit: "#d6f58a",
+};
+const MAP_EVENT_EMOJIS = {
+  rodeo: "🤠",
+  stage: "🎤",
+  attraction: "🎡",
+  entertainment: "🎪",
+  food: "🍔",
+  "new-food": "🍟",
+  venue: "🏟️",
+  shopping: "🛍️",
+  lottery: "🎟️",
+  transit: "🚆",
+};
+
+function parseMapTimeToken(str) {
+  const m = str.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!m) return null;
+  let h = Number(m[1]) % 12;
+  if (m[3].toUpperCase() === "PM") h += 12;
+  const mins = m[2] ? Number(m[2]) : 0;
+  return h + mins / 60;
+}
+
+function parseMapEventSlot(timeStr) {
+  const minH = START_HOUR;
+  const maxH = START_HOUR + CALENDAR.hours.length;
+  const rangeMatch = String(timeStr || "").match(/(\d{1,2}(?::\d{2})?\s*(?:AM|PM))\s*[–-]\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM))/i);
+  if (rangeMatch) {
+    const rawStart = parseMapTimeToken(rangeMatch[1]);
+    let rawEnd = parseMapTimeToken(rangeMatch[2]);
+    if (rawStart !== null && rawEnd !== null) {
+      if (rawEnd <= rawStart) rawEnd += 24;
+      if (rawEnd - rawStart > 4) {
+        const s = Math.max(minH, Math.min(maxH - 1, rawStart));
+        return { start: s, end: s + 1 };
+      }
+      if (rawStart >= maxH) {
+        return { start: maxH - 1, end: maxH };
+      }
+      const s = Math.max(minH, Math.min(maxH - 1, rawStart));
+      const e = Math.max(s + 0.5, Math.min(maxH, rawEnd));
+      return { start: s, end: e };
+    }
+  }
+  const tokens = [...String(timeStr || "").matchAll(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/gi)]
+    .map(m => parseMapTimeToken(m[0]))
+    .filter(v => v !== null);
+  if (tokens.length > 0) {
+    const firstInDay = tokens.find(t => t >= minH && t < maxH);
+    const chosen = firstInDay !== undefined ? firstInDay : (tokens[0] >= maxH ? maxH - 1 : minH);
+    return { start: chosen, end: Math.min(maxH, chosen + 1) };
+  }
+  return { start: minH, end: minH + 1 };
+}
+
+const MAP_DEMO_DATES = [
+  { day: 10, label: "Fri, July 10" },
+  { day: 11, label: "Sat, July 11" },
+  { day: 12, label: "Sun, July 12" },
+  { day: 13, label: "Mon, July 13" },
+  { day: 14, label: "Tue, July 14" },
+];
+const MAP_DEMO_DATE_PAIRS = [
+  [0, 1], [0, 2], [1, 2], [0, 3], [1, 4], [2, 3], [2, 4],
+];
+const TWO_DATE_PIN_KINDS = new Set([
+  "venue", "stage", "rodeo", "attraction", "entertainment", "shopping", "lottery",
+]);
+
+function placeHash(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function cleanMapEventTime(timeStr) {
+  return String(timeStr || "").replace(/^July\s+\d+,\s*/i, "");
+}
+
+function getPlaceEventGroups(place) {
+  const events = place.events || [];
+  if (!events.length) return [];
+  const pair = MAP_DEMO_DATE_PAIRS[placeHash(place.id) % MAP_DEMO_DATE_PAIRS.length];
+  const d1 = MAP_DEMO_DATES[pair[0]];
+  const d2 = MAP_DEMO_DATES[pair[1]];
+  if (events.length >= 2) {
+    const split = Math.ceil(events.length / 2);
+    return [
+      { ...d1, events: events.slice(0, split) },
+      { ...d2, events: events.slice(split) },
+    ];
+  }
+  const showTwoDates = TWO_DATE_PIN_KINDS.has(place.pinKind) || Boolean(place.details && place.details.vendorId);
+  return showTwoDates
+    ? [{ ...d1, events: [events[0]] }, { ...d2, events: [events[0]] }]
+    : [{ ...d1, events: [events[0]] }];
+}
+
+function mapScheduleEventId(place, ev, day) {
+  if (ev.scheduleEventId) return day === 15 ? ev.scheduleEventId : `${ev.scheduleEventId}-${day}`;
+  return `map-${place.id}-${ev.id}-${day}`;
+}
+
+function buildMapScheduleEvents() {
+  const list = [];
+  if (typeof MAP_DATA === "undefined" || !Array.isArray(MAP_DATA.places)) return list;
+  for (const place of MAP_DATA.places) {
+    for (const group of getPlaceEventGroups(place)) {
+      for (const ev of group.events) {
+        if (ev.scheduleEventId) continue;
+        const cleanTime = cleanMapEventTime(ev.time);
+        const slot = parseMapEventSlot(cleanTime);
+        list.push({
+          id: mapScheduleEventId(place, ev, group.day),
+          name: ev.title,
+          category: ev.category || "Map Event",
+          emoji: MAP_EVENT_EMOJIS[place.pinKind] || "🎪",
+          day: group.day,
+          start: slot.start,
+          end: slot.end,
+          colour: MAP_EVENT_COLOURS[place.pinKind] || "#8db8ee",
+          dateTime: `July ${group.day}, ${cleanTime}`,
+          location: place.title,
+          mapPlaceId: place.id,
+          fee: ev.fee || "Free with Park Admission",
+        });
+      }
+    }
+  }
+  return list;
+}
+
+const MAP_SCHEDULE_EVENTS = buildMapScheduleEvents();
+
 function loadSchedule() {
   try {
     const saved = JSON.parse(localStorage.getItem(SCHEDULE_KEY));
-    return Array.isArray(saved) ? [...new Set(saved)].filter(id => SCHEDULE_EVENTS.some(e => e.id === id)) : [...DEFAULT_SCHEDULE];
+    return Array.isArray(saved)
+      ? [...new Set(saved)].filter(id => SCHEDULE_EVENTS.some(e => e.id === id) || MAP_SCHEDULE_EVENTS.some(e => e.id === id))
+      : [...DEFAULT_SCHEDULE];
   } catch {
     return [...DEFAULT_SCHEDULE];
   }
@@ -1185,7 +1332,7 @@ function saveSchedule() {
 
 let schedule = loadSchedule();
 
-const eventById = id => SCHEDULE_EVENTS.find(e => e.id === id);
+const eventById = id => SCHEDULE_EVENTS.find(e => e.id === id) || MAP_SCHEDULE_EVENTS.find(e => e.id === id);
 const overlaps  = (a, b) => a.start < b.end && b.start < a.end;
 const scheduledOn = day => schedule.map(eventById).filter(ev => ev && ev.day === day);
 
@@ -1758,32 +1905,37 @@ function renderPinModal(place, highlightEvents = false) {
         `<div class="map-modal__date"><span>${h.day}</span><span>${h.hours}</span></div>`).join("")}</div>`
     : "";
 
-  const eventsHtml = (place.events && place.events.length)
+  const eventGroups = getPlaceEventGroups(place);
+  const totalListed = eventGroups.reduce((sum, g) => sum + g.events.length, 0);
+  const eventsHtml = eventGroups.length
     ? `
       <div class="map-modal__events-head" id="map-modal-events-anchor">
         <h3>Events Located Here</h3>
-        <span class="map-modal__events-count">${place.events.length} event${place.events.length === 1 ? "" : "s"}</span>
+        <span class="map-modal__events-count">${totalListed} listing${totalListed === 1 ? "" : "s"}</span>
       </div>
       <div class="map-modal__events">
-        ${place.events.map(ev => {
-          const isSaved = ev.scheduleEventId
-            ? schedule.includes(ev.scheduleEventId)
-            : mapState.savedMapEvents.includes(ev.id);
-          return `
-            <div class="map-event-card${highlightEvents ? " is-highlighted" : ""}">
-              <div class="map-event-top">
-                <strong>${ev.title}</strong>
-                <button class="map-event-save-btn${isSaved ? " is-saved" : ""}" type="button"
-                  data-save-map-event="${ev.id}"
-                  ${ev.scheduleEventId ? `data-schedule-id="${ev.scheduleEventId}"` : ""}>
-                  ${isSaved ? "✓ Scheduled" : "+ Schedule"}
-                </button>
-              </div>
-              <div class="map-event-time">${ev.time}</div>
-              <div class="map-event-meta">${ev.category} • ${ev.fee}</div>
-              <p class="map-event-desc">${ev.description}</p>
-            </div>`;
-        }).join("")}
+        ${eventGroups.map(group => `
+          <div class="map-event-date-group">
+            <div class="map-event-date-heading">${group.label}</div>
+            ${group.events.map(ev => {
+              const schedId = mapScheduleEventId(place, ev, group.day);
+              const isSaved = schedule.includes(schedId);
+              return `
+                <div class="map-event-card${highlightEvents ? " is-highlighted" : ""}">
+                  <div class="map-event-top">
+                    <strong>${ev.title}</strong>
+                    <button class="map-event-save-btn${isSaved ? " is-saved" : ""}" type="button"
+                      data-save-map-event="${ev.id}"
+                      data-schedule-id="${schedId}">
+                      ${isSaved ? "✓ Scheduled" : "+ Schedule"}
+                    </button>
+                  </div>
+                  <div class="map-event-time">${cleanMapEventTime(ev.time)}</div>
+                  <div class="map-event-meta">${ev.category} • ${ev.fee}</div>
+                  <p class="map-event-desc">${ev.description}</p>
+                </div>`;
+            }).join("")}
+          </div>`).join("")}
       </div>`
     : "";
 
@@ -2629,36 +2781,25 @@ document.addEventListener("click", e => {
   const saveMapEvBtn = e.target.closest("[data-save-map-event]");
   if (saveMapEvBtn) {
     const schedId = saveMapEvBtn.dataset.scheduleId;
-    if (schedId) {
-      const ev = eventById(schedId);
-      if (ev) {
-        if (schedule.includes(ev.id)) {
-          deleteEvent(ev);
+    const ev = schedId ? eventById(schedId) : null;
+    if (ev) {
+      if (schedule.includes(ev.id)) {
+        schedule = schedule.filter(id => id !== ev.id);
+        saveSchedule();
+        const place = placeById(mapState.selectedPinId);
+        if (place) renderPinModal(place, false);
+      } else {
+        const conflicts = scheduledOn(ev.day).filter(other => overlaps(ev, other));
+        if (conflicts.length === 0) {
+          schedule.push(ev.id);
+          saveSchedule();
           const place = placeById(mapState.selectedPinId);
           if (place) renderPinModal(place, false);
         } else {
-          const conflicts = scheduledOn(ev.day).filter(other => overlaps(ev, other));
-          if (conflicts.length === 0) {
-            schedule.push(ev.id);
-            saveSchedule();
-            const place = placeById(mapState.selectedPinId);
-            if (place) renderPinModal(place, false);
-          } else {
-            openConflictModal(ev, conflicts);
-          }
+          openConflictModal(ev, conflicts);
         }
       }
-      return;
     }
-    const evId = saveMapEvBtn.dataset.saveMapEvent;
-    if (mapState.savedMapEvents.includes(evId)) {
-      mapState.savedMapEvents = mapState.savedMapEvents.filter(id => id !== evId);
-    } else {
-      mapState.savedMapEvents.push(evId);
-    }
-    saveMapEvents();
-    const place = placeById(mapState.selectedPinId);
-    if (place) renderPinModal(place, false);
     return;
   }
 
