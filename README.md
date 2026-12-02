@@ -27,7 +27,8 @@ An ideal walkthrough is as follows:
 - Click a live event from the home page and go to the map
 - Get the directions for the event you clicked or interact with an icon for those directions
   - Here the map can be zoomed in and out, with multiple events and stalls able to be seen here
-- Go to the foods page and explore with the filters inside the different food sections
+- Go to the foods page and explore with the different food sections
+- Go to the search bar and then click the filters to see a list of foods that match them
 - Search or click "Fries" and go to "Tunreef Foods"
 - Click "Checkout Menu"
 - Scroll down and click get directions
